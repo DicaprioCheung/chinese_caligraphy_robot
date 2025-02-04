@@ -1,0 +1,57 @@
+EMERGENCY_STOP: {"T":0}
+
+ANGLE_CTRL: T:cmdType, P1-5:angleInput,
+S:speedInput, A:accInput
+{"T":1,"P1":180,"P2":0,"P3":90,"P4":90,"P5":180,"S1":200,"S2":200,"S3":200,"S4":200,"S5":200,"A1":60,"A2":60,"A3":60,"A4":60,"A5":60}
+
+ANGLE_CTRL_INIT: move to angleCtrl initPos.
+{"T":11}
+
+COORD_CTRL: T:cmdType, P1-3:coordInput, P4:thetaAngle, P5:grabberAngle, S1:stepDelay, S5:grabberSpeed
+{"T":2,"P1":277.5104065,"P2":-13.75,"P3":276.5822754,"P4":90,"P5":180,"S1":10,"S5":200}
+
+COORD_CTRL_INIT: move to coordCtrl initPos.
+{"T":12}
+
+ST_POS_CTRL: T:cmdType, P1-5:posInput, S1-5:speedInput, A1-5:accInput.
+{"T":3,"P1":2047,"P2":0,"P3":3500,"P4":1500,"P5":2047,"S1":200,"S2":200,"S3":200,"S4":200,"S5":200,"A1":60,"A2":60,"A3":60,"A4":60,"A5":60}
+
+ST_POS_CTRL_INIT: move to posCtrl initPos.
+{"T":13}
+
+--- --- --- --- --- ---
+GET_DEV_INFO: get device info.
+{"T":4}
+
+GET_ANGTOR_INFO: get the angle $ torque info of every servo.
+{"T":5}
+
+GET_INFO_BUFFER: get the buffer of IK.
+{"T":6}
+
+PLACEHOLDER: Null.
+{"T":7}
+
+--- --- === RECORD_REPLAY === --- ---
+ALL_TORQUE_OFF: {"T":8,"P1":0}
+ALL_TORQUE_ON: {"T":8,"P1":1}
+GET_STEP_INFO: {"T":8,"P1":2,"P2":stepNum}
+MOVE_TO_STEP: {"T":8,"P1":3,"P2":stepNum}
+REMOVE_STEP: {"T":8,"P1":4,"P2":stepNum}
+RECORD_POS: {"T":8,"P1":5,"P2":stepNum,"P3":speed(delay every step - 5)}
+RECORD_DELAY: {"T":8,"P1":15,"P2":stepNum,"P3":delayInput - ms}
+REPLAY: {"T":8,"P1":6,"P2":stepDelay(delayTime between steps),"P3":loopTime(-1 -forever)}
+NVS_SPACE_LEFT: {"T":8,"P1":7}
+NVS_CLEAR: {"T":8,"P1":777}
+
+--- --- === ROARM_M1_CONFIG === --- ---
+CONFIG_ALL_INIT: {"T":9,"P1":6} all servos move to pos2047.
+CONFIG_TORQUE_ALL_OFF: {"T":9,"P1":7}
+CONFIG_TORQUE_ALL_ON: {"T":9,"P1":8}
+CONFIG_TORQUE_OFF: {"T":9,"P1":servoNum,"P2":0}
+CONFIG_TORQUE_ON: {"T":9,"P1":servoNum,"P2":1}
+CONFIG_MOVE: {"T":9,"P1":servoNum,"P2":2,"P3":PosInput}
+CONFIG_SET_MIDDLE: {"T":9,"P1":servoNum,"P2":10}
+
+--- --- === HELP === --- ---
+HELP:{"T":10}
