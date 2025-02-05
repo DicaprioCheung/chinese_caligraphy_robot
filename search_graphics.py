@@ -1,5 +1,7 @@
 import json
 import matplotlib.pyplot as plt
+import numpy as np
+import matplotlib.colors as mcolors
 
 def load_graphics_data(file_path):
     """Load the graphics data from the specified file."""
@@ -16,9 +18,12 @@ def find_strokes(character, graphics_data):
 
 def plot_strokes(strokes):
     """Plot the strokes on a 2D graph."""
-    for stroke in strokes:
+    hues = np.linspace(0, 0.83, len(strokes))  # HSV hue values from red (0) to purple (0.83)
+    colors = [mcolors.hsv_to_rgb([hue, 1, 1]) for hue in hues]  # Convert HSV to RGB
+
+    for stroke, color in zip(strokes, colors):
         x, y = zip(*stroke)
-        plt.plot(x, y)
+        plt.plot(x, y, color=color)
     plt.xlabel('X')
     plt.ylabel('Y')
     plt.title('Character Strokes')
