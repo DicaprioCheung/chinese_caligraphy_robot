@@ -47,12 +47,14 @@ def plot_strokes(strokes):
                 p0 = stroke[i]
                 p3 = stroke[i + 1]
                 if i - 1 >= 0:
-                    p1 = stroke[i] + (stroke[i + 1] - stroke[i - 1]) / 6  # Control point for C² continuity
+                    magnitude = min(np.linalg.norm(stroke[i + 1] - stroke[i]), np.linalg.norm(stroke[i] - stroke[i - 1])) / np.linalg.norm(stroke[i + 1] - stroke[i - 1])
+                    p1 = stroke[i] + (stroke[i + 1] - stroke[i - 1]) / 3 *magnitude  # Control point for C² continuity
                 else:
                     p1 = stroke[i] + (stroke[i + 1] - stroke[i]) / 6  # Control point for C² continuity
                 
                 if i + 2 < len(stroke):
-                    p2 = stroke[i+1] - (stroke[i + 2] - stroke[i]) / 6  # Control point for C² continuity
+                    magnitude = min(np.linalg.norm(stroke[i + 2] - stroke[i+1]), np.linalg.norm(stroke[i+1] - stroke[i])) / np.linalg.norm(stroke[i + 2] - stroke[i])
+                    p2 = stroke[i+1] - (stroke[i + 2] - stroke[i]) / 3 * magnitude  # Control point for C² continuity
                 else:
                     p2 = stroke[i+1] - (stroke[i + 1] - stroke[i]) / 6
 
