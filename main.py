@@ -23,16 +23,25 @@ def output_json():
     for port in ports:
         print(port.device)
 
-    # Configure the serial connection
-    ser = serial.Serial("COM4", 115200)  # Change "COM3" to your actual port
-
+    no_serial_connection = False
+    if len(ports) == 0:
+        print('Error, no Serial port found')
+        no_serial_connection = True
+    else:
+        try:
+            ser = serial.Serial("COM4", 115200)  # Change "COM3" to your actual port
+        except:
+            print('Error, cannot connect to Serial port')
+            no_serial_connection = True
+    
     while True:
         if end_program:
             break
 
         if is_emergency:
             data = json.dumps({"T": 0})
-            ser.write(data.encode())
+            if not no_serial_connection:
+                ser.write(data.encode())
             print(data)
             continue
 
@@ -47,14 +56,15 @@ def output_json():
             "S5":200
         })
 
-        ser.write(data.encode())
+        if not no_serial_connection:
+            ser.write(data.encode())
         print(data)
 
         # send data every 10 ms
         time.sleep(0.01)
 
 def keyboard_input():
-    global x, y, z, end_program
+    global x, y, z, angle, claw, is_emergency, end_program
     while True:
         if keyboard.is_pressed('w'):
             x += 1
