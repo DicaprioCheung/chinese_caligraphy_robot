@@ -19,11 +19,6 @@ z = 276.5822754
 angle = 90
 claw = 180
 
-p0 = [x, y, z]
-v0 = [100, 0, 0]
-p1 = [250, 0, 250]
-v1 = [0, 100, 0]
-t = 0
 
 # all inputs are 3d 
 def hermite_curve(p0, v0, p1, v1, t):
@@ -44,7 +39,7 @@ def hermite_curve(p0, v0, p1, v1, t):
 
 
 def output_json():
-    global x, y, z, angle, claw, is_emergency, end_program, mode, t
+    global x, y, z, angle, claw, is_emergency, end_program, mode
 
     ports = serial.tools.list_ports.comports()
     for port in ports:
@@ -101,8 +96,32 @@ def output_json():
         print(' ' * len(data), end='', flush=True)
         print('\b' * len(data), end='', flush=True)
 
+def find_strokes(character, graphics_data):
+    """Find the strokes for the given character in the graphics data."""
+    for entry in graphics_data:
+        if entry['character'] == character:
+            entry['medians'] = [[[float(value) for value in point] for point in stroke] for stroke in entry['medians']]
+            return entry['medians']
+    return None
+
 def keyboard_input():
-    global x, y, z, angle, claw, is_emergency, end_program, mode, t, p0, v0, p1, v1
+    global x, y, z, angle, claw, is_emergency, end_program, mode
+
+    p0 = [x, y, z]
+    v0 = [100, 0, 0]
+    p1 = [250, 0, 250]
+    v1 = [0, 100, 0]
+    t = 0
+
+    graphics_data = None
+    with open('graphics.txt', 'r', encoding='utf-8') as file:
+        graphics_data = [json.loads(line) for line in file]
+    
+    strokes = None
+    stroke_index = 0
+    median_index = 0
+
+
     while True:
         if keyboard.is_pressed(' '):
             is_emergency = True
@@ -120,6 +139,29 @@ def keyboard_input():
                 t = 0
                 p0 = [x, y, z]
             mode = "hermite_test"
+        if keyboard.is_pressed('3'):
+            if mode != "character_test":
+                character = '利' ## 大吉大利
+            
+                # Find the strokes for the character
+                strokes = find_strokes(character, graphics_data)
+
+                if strokes is None:
+                    mode = "manual"
+                    time.sleep(0.01)
+                    continue
+
+                stroke_index = 0
+                median_index = 0
+
+                PAPER_HEIGHT = 50
+
+                t = 0
+                p0 = [x, y, z]
+                v0 = [0, 0, 500]
+                p1 = [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], PAPER_HEIGHT]
+                v1 = [0, 0, -500]
+            mode = "character_test"
         
         if mode == "manual":
             if keyboard.is_pressed('w'):
@@ -151,6 +193,54 @@ def keyboard_input():
                 t = t + 0.005
             else:
                 t = 1
+                mode = "manual"
+        elif mode == "character_test":
+            temp = hermite_curve(p0, v0, p1, v1, t)
+            x = temp[0][0]
+            y = temp[0][1]
+            z = temp[0][2]
+
+            if t < 1:
+                t = t + 0.005
+            else:
+                median_index += 1
+                if median_index >= len(strokes[stroke_index]):
+                    median_index = 0
+                    stroke_index += 1
+                    if stroke_index >= len(strokes):
+                        mode = "hermite_test"
+                        t = 0
+                        p0 = [x, y, z]
+                        v0 = [0, 0, 250]
+                        p1 = [x, 
+                              y, 
+                              PAPER_HEIGHT + 50]
+                        v1 = [0, 0, 0]
+                        time.sleep(0.01)
+                        continue
+                    else:
+                        t = 0
+                        p0 = [x, y, z]
+                        v0 = [0, 0, 500]
+                        p1 = [strokes[stroke_index][median_index][0], 
+                              strokes[stroke_index][median_index][1], 
+                              PAPER_HEIGHT]
+                        v1 = [0, 0, -500]
+                else:
+                    t = 0
+                    p0 = [strokes[stroke_index][median_index - 1][0], 
+                          strokes[stroke_index][median_index - 1][1], 
+                          PAPER_HEIGHT]
+                    v0 = [strokes[stroke_index][median_index][0] - strokes[stroke_index][max(median_index - 2, 0)][0], 
+                          strokes[stroke_index][median_index][1] - strokes[stroke_index][max(median_index - 2, 0)][1], 
+                          0]
+                    p1 = [strokes[stroke_index][median_index][0], 
+                          strokes[stroke_index][median_index][1], 
+                          PAPER_HEIGHT]
+                    v1 = [strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][0] - strokes[stroke_index][median_index - 1][0], 
+                          strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][1] - strokes[stroke_index][median_index - 1][1], 
+                          0]
+        # end if mode == "character_test"
 
         time.sleep(0.01)
 
@@ -173,9 +263,9 @@ def plot_3d():
     line, = ax.plot([], [], [], 'b-', label='Hermite Curve')
     point, = ax.plot([], [], [], 'ro')  # Current point
 
-    ax.set_xlim(200, 300)
-    ax.set_ylim(-50, 50)
-    ax.set_zlim(200, 300)
+    ax.set_xlim(-100, 1000)
+    ax.set_ylim(-100, 1000)
+    ax.set_zlim(-100, 1000)
     ax.set_xlabel('X')
     ax.set_ylabel('Y')
     ax.set_zlabel('Z')
