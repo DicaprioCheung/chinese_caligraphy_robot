@@ -32,10 +32,15 @@ def update_coord():
         if keyboard.is_pressed('f'):
             z -= 1
 
-        if keyboard.is_pressed('q'):
+        if keyboard.is_pressed(' '):
             x = 0
             y = 0
             z = 0
+        if keyboard.is_pressed('\n'):
+            x = 1
+            y = 2
+            z = 3
+
 
         if keyboard.is_pressed('esc'):
             end_program = True
