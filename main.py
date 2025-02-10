@@ -20,9 +20,9 @@ angle = 90
 claw = 180
 
 p0 = [x, y, z]
-v0 = [1, 0, 0]
+v0 = [100, 0, 0]
 p1 = [250, 0, 250]
-v1 = [0, 1, 0]
+v1 = [0, 100, 0]
 t = 0
 
 # all inputs are 3d 
@@ -154,11 +154,58 @@ def keyboard_input():
 
         time.sleep(0.01)
 
+import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
+from matplotlib.animation import FuncAnimation
+
+
+def plot_3d():
+    # Disable matplotlib hotkeys
+    plt.rcParams['keymap.save'] = []
+    plt.rcParams['keymap.quit'] = []
+    plt.rcParams['keymap.grid'] = []
+    plt.rcParams['keymap.yscale'] = []
+    plt.rcParams['keymap.xscale'] = []
+    plt.rcParams['keymap.fullscreen'] = []
+
+    fig = plt.figure()
+    ax = fig.add_subplot(111, projection='3d')
+    line, = ax.plot([], [], [], 'b-', label='Hermite Curve')
+    point, = ax.plot([], [], [], 'ro')  # Current point
+
+    ax.set_xlim(200, 300)
+    ax.set_ylim(-50, 50)
+    ax.set_zlim(200, 300)
+    ax.set_xlabel('X')
+    ax.set_ylabel('Y')
+    ax.set_zlabel('Z')
+    ax.set_title('3D Hermite Curve')
+
+    trajectory = []
+
+    def update(frame):
+        trajectory.append((x, y, z))
+        xs, ys, zs = zip(*trajectory)
+        line.set_data(xs, ys)
+        line.set_3d_properties(zs)
+        point.set_data([x], [y])
+        point.set_3d_properties([z])
+        return line, point
+
+    ani = FuncAnimation(fig, update, frames=np.arange(0, 1, 0.01), interval=10, blit=True)
+    plt.legend()
+    plt.show()
 
 # Creating a thread and passing an argument
 thread = threading.Thread(target=output_json)
 thread2 = threading.Thread(target=keyboard_input)
+# thread3 = threading.Thread(target=plot_3d)
 thread.start()
 thread2.start()
+# thread3.start()
+
+plot_3d()
+
 thread.join()
 thread2.join()
+# thread3.join()
