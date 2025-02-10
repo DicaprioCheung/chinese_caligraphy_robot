@@ -161,12 +161,12 @@ from matplotlib.animation import FuncAnimation
 
 def plot_3d():
     # Disable matplotlib hotkeys
-    plt.rcParams['keymap.save'] = []
-    plt.rcParams['keymap.quit'] = []
-    plt.rcParams['keymap.grid'] = []
-    plt.rcParams['keymap.yscale'] = []
-    plt.rcParams['keymap.xscale'] = []
-    plt.rcParams['keymap.fullscreen'] = []
+    plt.rcParams['keymap.save'] = [] # Disable 's' hotkey
+    plt.rcParams['keymap.quit'] = [] # Disable 'q' hotkey
+    plt.rcParams['keymap.grid'] = [] # Disable 'g' hotkey
+    plt.rcParams['keymap.yscale'] = [] # Disable 'l' hotkey
+    plt.rcParams['keymap.xscale'] = [] # Disable 'k' hotkey
+    plt.rcParams['keymap.fullscreen'] = [] # Disable 'f' hotkey
 
     fig = plt.figure()
     ax = fig.add_subplot(111, projection='3d')
