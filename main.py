@@ -107,142 +107,156 @@ def find_strokes(character, graphics_data):
 def keyboard_input():
     global x, y, z, angle, claw, is_emergency, end_program, mode
 
-    p0 = [x, y, z]
-    v0 = [100, 0, 0]
-    p1 = [250, 0, 250]
-    v1 = [0, 100, 0]
-    t = 0
+    try:
+        p0 = [x, y, z]
+        v0 = [100, 0, 0]
+        p1 = [250, 0, 250]
+        v1 = [0, 100, 0]
+        t = 0
 
-    graphics_data = None
-    with open('graphics.txt', 'r', encoding='utf-8') as file:
-        graphics_data = [json.loads(line) for line in file]
-    
-    strokes = None
-    stroke_index = 0
-    median_index = 0
-
-
-    while True:
-        if keyboard.is_pressed(' '):
-            is_emergency = True
-        if keyboard.is_pressed('\b'):
-            is_emergency = False
-
-        if keyboard.is_pressed('esc'):
-            end_program = True
-            break
-
-        if keyboard.is_pressed('1'):
-            mode = "manual"
-        if keyboard.is_pressed('2'):
-            if mode != "hermite_test":
-                t = 0
-                p0 = [x, y, z]
-            mode = "hermite_test"
-        if keyboard.is_pressed('3'):
-            if mode != "character_test":
-                character = '利' ## 大吉大利
-            
-                # Find the strokes for the character
-                strokes = find_strokes(character, graphics_data)
-
-                if strokes is None:
-                    mode = "manual"
-                    time.sleep(0.01)
-                    continue
-
-                stroke_index = 0
-                median_index = 0
-
-                PAPER_HEIGHT = 50
-
-                t = 0
-                p0 = [x, y, z]
-                v0 = [0, 0, 500]
-                p1 = [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], PAPER_HEIGHT]
-                v1 = [0, 0, -500]
-            mode = "character_test"
+        graphics_data = None
+        with open('graphics.txt', 'r', encoding='utf-8') as file:
+            graphics_data = [json.loads(line) for line in file]
         
-        if mode == "manual":
-            if keyboard.is_pressed('w'):
-                x += 1
-            if keyboard.is_pressed('s'):
-                x -= 1
-            if keyboard.is_pressed('a'):
-                y += 1
-            if keyboard.is_pressed('d'):
-                y -= 1
-            if keyboard.is_pressed('r'):
-                z += 1
-            if keyboard.is_pressed('f'):
-                z -= 1
-            if keyboard.is_pressed('t'):
-                angle += 0.1
-            if keyboard.is_pressed('g'):
-                angle -= 0.1
-            if keyboard.is_pressed('y'):
-                claw += 0.1
-            if keyboard.is_pressed('h'):
-                claw -= 0.1
-        elif mode == "hermite_test":
-            temp = hermite_curve(p0, v0, p1, v1, t)
-            x = temp[0][0]
-            y = temp[0][1]
-            z = temp[0][2]
-            if t < 1:
-                t = t + 0.005
-            else:
-                t = 1
-                mode = "manual"
-        elif mode == "character_test":
-            temp = hermite_curve(p0, v0, p1, v1, t)
-            x = temp[0][0]
-            y = temp[0][1]
-            z = temp[0][2]
+        strokes = None
+        stroke_index = 0
+        median_index = 0
 
-            if t < 1:
-                t = t + 0.005
-            else:
-                median_index += 1
-                if median_index >= len(strokes[stroke_index]):
-                    median_index = 0
-                    stroke_index += 1
-                    if stroke_index >= len(strokes):
-                        mode = "hermite_test"
-                        t = 0
-                        p0 = [x, y, z]
-                        v0 = [0, 0, 250]
-                        p1 = [x, 
-                              y, 
-                              PAPER_HEIGHT + 50]
-                        v1 = [0, 0, 0]
+
+        while True:
+            if keyboard.is_pressed(' '):
+                is_emergency = True
+            if keyboard.is_pressed('\b'):
+                is_emergency = False
+
+            if keyboard.is_pressed('esc'):
+                end_program = True
+                break
+
+            if keyboard.is_pressed('1'):
+                mode = "manual"
+            if keyboard.is_pressed('2'):
+                if mode != "hermite_test":
+                    t = 0
+                    p0 = [x, y, z]
+                mode = "hermite_test"
+            if keyboard.is_pressed('3'):
+                if mode != "character_test":
+                    character = '利' ## 大吉大利
+                
+                    # Find the strokes for the character
+                    strokes = find_strokes(character, graphics_data)
+
+                    if strokes is None:
+                        mode = "manual"
                         time.sleep(0.01)
                         continue
+
+                    stroke_index = 0
+                    median_index = 0
+
+                    PAPER_HEIGHT = 50
+                    PEN_LIFT_VELOCITY = 500
+
+                    t = 0
+                    p0 = [x, y, z]
+                    v0 = [0, 0, PEN_LIFT_VELOCITY]
+                    p1 = [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], PAPER_HEIGHT]
+                    v1 = [0, 0, -PEN_LIFT_VELOCITY]
+                mode = "character_test"
+            
+            if mode == "manual":
+                if keyboard.is_pressed('w'):
+                    x += 1
+                if keyboard.is_pressed('s'):
+                    x -= 1
+                if keyboard.is_pressed('a'):
+                    y += 1
+                if keyboard.is_pressed('d'):
+                    y -= 1
+                if keyboard.is_pressed('r'):
+                    z += 1
+                if keyboard.is_pressed('f'):
+                    z -= 1
+                if keyboard.is_pressed('t'):
+                    angle += 0.1
+                if keyboard.is_pressed('g'):
+                    angle -= 0.1
+                if keyboard.is_pressed('y'):
+                    claw += 0.1
+                if keyboard.is_pressed('h'):
+                    claw -= 0.1
+            elif mode == "hermite_test":
+                temp = hermite_curve(p0, v0, p1, v1, t)
+                x = temp[0][0]
+                y = temp[0][1]
+                z = temp[0][2]
+                
+                curve_length = np.sqrt((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2 + (p1[2] - p0[2]) ** 2)
+                if t < 1:
+                    t = t + 1 / curve_length
+                    if t >= 1:
+                        t = 1
+                else:
+                    t = 1
+                    mode = "manual"
+            elif mode == "character_test":
+                temp = hermite_curve(p0, v0, p1, v1, t)
+                x = temp[0][0]
+                y = temp[0][1]
+                z = temp[0][2]
+                
+                curve_length = np.sqrt((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2 + (p1[2] - p0[2]) ** 2)
+                if t < 1:
+                    t = t + 1 / curve_length
+                    if t >= 1:
+                        t = 1
+                else:
+                    median_index += 1
+                    if median_index >= len(strokes[stroke_index]):
+                        median_index = 0
+                        stroke_index += 1
+                        if stroke_index >= len(strokes):
+                            mode = "hermite_test"
+                            t = 0
+                            p0 = [x, y, z]
+                            v0 = [0, 0, 250]
+                            p1 = [x, 
+                                y, 
+                                PAPER_HEIGHT + 50]
+                            v1 = [0, 0, 0]
+                            time.sleep(0.01)
+                            continue
+                        else:
+                            t = 0
+                            p0 = [x, y, z]
+                            v0 = [0, 0, PEN_LIFT_VELOCITY]
+                            p1 = [strokes[stroke_index][median_index][0], 
+                                strokes[stroke_index][median_index][1], 
+                                PAPER_HEIGHT]
+                            v1 = [0, 0, -PEN_LIFT_VELOCITY]
                     else:
                         t = 0
-                        p0 = [x, y, z]
-                        v0 = [0, 0, 500]
+                        p0 = [strokes[stroke_index][median_index - 1][0], 
+                            strokes[stroke_index][median_index - 1][1], 
+                            PAPER_HEIGHT]
+                        v0 = [strokes[stroke_index][median_index][0] - strokes[stroke_index][max(median_index - 2, 0)][0], 
+                            strokes[stroke_index][median_index][1] - strokes[stroke_index][max(median_index - 2, 0)][1], 
+                            0]
                         p1 = [strokes[stroke_index][median_index][0], 
-                              strokes[stroke_index][median_index][1], 
-                              PAPER_HEIGHT]
-                        v1 = [0, 0, -500]
-                else:
-                    t = 0
-                    p0 = [strokes[stroke_index][median_index - 1][0], 
-                          strokes[stroke_index][median_index - 1][1], 
-                          PAPER_HEIGHT]
-                    v0 = [strokes[stroke_index][median_index][0] - strokes[stroke_index][max(median_index - 2, 0)][0], 
-                          strokes[stroke_index][median_index][1] - strokes[stroke_index][max(median_index - 2, 0)][1], 
-                          0]
-                    p1 = [strokes[stroke_index][median_index][0], 
-                          strokes[stroke_index][median_index][1], 
-                          PAPER_HEIGHT]
-                    v1 = [strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][0] - strokes[stroke_index][median_index - 1][0], 
-                          strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][1] - strokes[stroke_index][median_index - 1][1], 
-                          0]
-        # end if mode == "character_test"
+                            strokes[stroke_index][median_index][1], 
+                            PAPER_HEIGHT]
+                        v1 = [strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][0] - strokes[stroke_index][median_index - 1][0], 
+                            strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][1] - strokes[stroke_index][median_index - 1][1], 
+                            0]
+            # end if mode == "character_test"
 
-        time.sleep(0.01)
+            time.sleep(0.01)
+
+    except Exception as e:
+        print(e)
+        is_emergency = True
+        end_program = True
 
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
