@@ -100,7 +100,7 @@ def find_strokes(character, graphics_data):
     """Find the strokes for the given character in the graphics data."""
     for entry in graphics_data:
         if entry['character'] == character:
-            entry['medians'] = [[[float(value) for value in point] for point in stroke] for stroke in entry['medians']]
+            entry['medians'] = [[[float(point[0]), float(point[1] + 124)] for point in stroke] for stroke in entry['medians']]
             return entry['medians']
     return None
 
@@ -142,10 +142,12 @@ def keyboard_input():
                 mode = "hermite_test"
             if keyboard.is_pressed('3'):
                 if mode != "character_test":
-                    character = '利' ## 大吉大利
+                    character = '大' ## 大吉大利
                 
                     # Find the strokes for the character
                     strokes = find_strokes(character, graphics_data)
+                    strokes = [[[-point[0]/10 +350, point[1]/10 + 0] for point in stroke] for stroke in strokes]
+            
 
                     if strokes is None:
                         mode = "manual"
@@ -155,8 +157,8 @@ def keyboard_input():
                     stroke_index = 0
                     median_index = 0
 
-                    PAPER_HEIGHT = 50
-                    PEN_LIFT_VELOCITY = 500
+                    PAPER_HEIGHT = 100
+                    PEN_LIFT_VELOCITY = 50
 
                     t = 0
                     p0 = [x, y, z]
@@ -179,13 +181,13 @@ def keyboard_input():
                 if keyboard.is_pressed('f'):
                     z -= 1
                 if keyboard.is_pressed('t'):
-                    angle += 0.1
+                    angle += 0.3
                 if keyboard.is_pressed('g'):
-                    angle -= 0.1
+                    angle -= 0.3
                 if keyboard.is_pressed('y'):
-                    claw += 0.1
+                    claw += 1
                 if keyboard.is_pressed('h'):
-                    claw -= 0.1
+                    claw -= 1
             elif mode == "hermite_test":
                 temp = hermite_curve(p0, v0, p1, v1, t)
                 x = temp[0][0]
@@ -277,9 +279,9 @@ def plot_3d():
     line, = ax.plot([], [], [], 'b-', label='Hermite Curve')
     point, = ax.plot([], [], [], 'ro')  # Current point
 
-    ax.set_xlim(-100, 1000)
-    ax.set_ylim(-100, 1000)
-    ax.set_zlim(-100, 1000)
+    ax.set_xlim(-300, 300)
+    ax.set_ylim(-300, 300)
+    ax.set_zlim(-100, 500)
     ax.set_xlabel('X')
     ax.set_ylabel('Y')
     ax.set_zlabel('Z')
