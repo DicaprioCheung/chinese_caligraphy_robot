@@ -66,8 +66,8 @@ def output_json():
                 ser.write(data.encode())
             print(data, end='', flush=True)
 
-            # send data every 10 ms
-            time.sleep(0.01)
+            # send data every 20 ms
+            time.sleep(0.02)
             print('\b' * len(data), end='', flush=True)
             print(' ' * len(data), end='', flush=True)
             print('\b' * len(data), end='', flush=True)
@@ -90,8 +90,8 @@ def output_json():
         data = mode + " " + data
         print(data, end='', flush=True)
 
-        # send data every 10 ms
-        time.sleep(0.01)
+        # send data every 20 ms
+        time.sleep(0.02)
         print('\b' * len(data), end='', flush=True)
         print(' ' * len(data), end='', flush=True)
         print('\b' * len(data), end='', flush=True)
@@ -149,7 +149,7 @@ def keyboard_input():
 
                     if strokes is None:
                         mode = "manual"
-                        time.sleep(0.01)
+                        time.sleep(0.02)
                         continue
 
                     stroke_index = 0
@@ -225,7 +225,7 @@ def keyboard_input():
                                 y, 
                                 PAPER_HEIGHT + 50]
                             v1 = [0, 0, 0]
-                            time.sleep(0.01)
+                            time.sleep(0.02)
                             continue
                         else:
                             t = 0
@@ -251,7 +251,7 @@ def keyboard_input():
                             0]
             # end if mode == "character_test"
 
-            time.sleep(0.01)
+            time.sleep(0.02)
 
     except Exception as e:
         print(e)
