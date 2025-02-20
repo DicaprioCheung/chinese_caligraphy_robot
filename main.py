@@ -104,6 +104,11 @@ def find_strokes(character, graphics_data):
             return entry['medians']
     return None
 
+
+PAPER_HEIGHT = 100
+PEN_LIFT_VELOCITY = 200
+PEN_SPEED = 0.5
+    
 def keyboard_input():
     global x, y, z, angle, claw, is_emergency, end_program, mode
 
@@ -121,11 +126,17 @@ def keyboard_input():
         strokes = None
         stroke_index = 0
         median_index = 0
+        character_index = 0
 
+        
+        character = '大' ## 大吉大利
+        char_x = 250
+        char_y = 0
 
         while True:
             if keyboard.is_pressed(' '):
                 is_emergency = True
+                mode = "manual"
             if keyboard.is_pressed('\b'):
                 is_emergency = False
 
@@ -142,11 +153,9 @@ def keyboard_input():
                 mode = "hermite_test"
             if keyboard.is_pressed('3'):
                 if mode != "character_test":
-                    character = '大' ## 大吉大利
-                
                     # Find the strokes for the character
                     strokes = find_strokes(character, graphics_data)
-                    strokes = [[[-point[0]/10 +350, point[1]/10 + 0] for point in stroke] for stroke in strokes]
+                    strokes = [[[100-point[0]/10 + char_x, point[1]/10 + char_y] for point in stroke] for stroke in strokes]
             
 
                     if strokes is None:
@@ -157,15 +166,40 @@ def keyboard_input():
                     stroke_index = 0
                     median_index = 0
 
-                    PAPER_HEIGHT = 100
-                    PEN_LIFT_VELOCITY = 50
-
                     t = 0
                     p0 = [x, y, z]
                     v0 = [0, 0, PEN_LIFT_VELOCITY]
                     p1 = [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], PAPER_HEIGHT]
                     v1 = [0, 0, -PEN_LIFT_VELOCITY]
                 mode = "character_test"
+            if keyboard.is_pressed('4'):
+                if mode != "words_test":
+                    characters = '大吉大利' 
+                    character_index = 0
+                    character = characters[character_index]
+
+                    char_x = 250
+                    char_y = 50 
+
+                    # Find the strokes for the character
+                    strokes = find_strokes(character, graphics_data)
+                    strokes = [[[100-point[0]/10 + char_x, point[1]/10 + char_y] for point in stroke] for stroke in strokes]
+            
+
+                    if strokes is None:
+                        mode = "manual"
+                        time.sleep(0.02)
+                        continue
+
+                    stroke_index = 0
+                    median_index = 0
+
+                    t = 0
+                    p0 = [x, y, z]
+                    v0 = [0, 0, PEN_LIFT_VELOCITY]
+                    p1 = [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], PAPER_HEIGHT]
+                    v1 = [0, 0, -PEN_LIFT_VELOCITY]
+                mode = "words_test"
             
             if mode == "manual":
                 if keyboard.is_pressed('w'):
@@ -196,7 +230,7 @@ def keyboard_input():
                 
                 curve_length = np.sqrt((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2 + (p1[2] - p0[2]) ** 2)
                 if t < 1:
-                    t = t + 1 / curve_length
+                    t = t +  PEN_SPEED / curve_length
                     if t >= 1:
                         t = 1
                 else:
@@ -210,7 +244,7 @@ def keyboard_input():
                 
                 curve_length = np.sqrt((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2 + (p1[2] - p0[2]) ** 2)
                 if t < 1:
-                    t = t + 1 / curve_length
+                    t = t +  PEN_SPEED / curve_length
                     if t >= 1:
                         t = 1
                 else:
@@ -229,6 +263,79 @@ def keyboard_input():
                             v1 = [0, 0, 0]
                             time.sleep(0.02)
                             continue
+                        else:
+                            t = 0
+                            p0 = [x, y, z]
+                            v0 = [0, 0, PEN_LIFT_VELOCITY]
+                            p1 = [strokes[stroke_index][median_index][0], 
+                                strokes[stroke_index][median_index][1], 
+                                PAPER_HEIGHT]
+                            v1 = [0, 0, -PEN_LIFT_VELOCITY]
+                    else:
+                        t = 0
+                        p0 = [strokes[stroke_index][median_index - 1][0], 
+                            strokes[stroke_index][median_index - 1][1], 
+                            PAPER_HEIGHT]
+                        v0 = [strokes[stroke_index][median_index][0] - strokes[stroke_index][max(median_index - 2, 0)][0], 
+                            strokes[stroke_index][median_index][1] - strokes[stroke_index][max(median_index - 2, 0)][1], 
+                            0]
+                        p1 = [strokes[stroke_index][median_index][0], 
+                            strokes[stroke_index][median_index][1], 
+                            PAPER_HEIGHT]
+                        v1 = [strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][0] - strokes[stroke_index][median_index - 1][0], 
+                            strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][1] - strokes[stroke_index][median_index - 1][1], 
+                            0]
+            elif mode == "words_test":
+                temp = hermite_curve(p0, v0, p1, v1, t)
+                x = temp[0][0]
+                y = temp[0][1]
+                z = temp[0][2]
+                
+                curve_length = np.sqrt((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2 + (p1[2] - p0[2]) ** 2)
+                if t < 1:
+                    t = t +  PEN_SPEED / curve_length
+                    if t >= 1:
+                        t = 1
+                else:
+                    median_index += 1
+                    if median_index >= len(strokes[stroke_index]):
+                        median_index = 0
+                        stroke_index += 1
+                        if stroke_index >= len(strokes):
+                            character_index += 1
+                            if character_index >= len(characters):
+                                mode = "hermite_test"
+                                t = 0
+                                p0 = [x, y, z]
+                                v0 = [0, 0, 250]
+                                p1 = [x, 
+                                    y, 
+                                    PAPER_HEIGHT + 50]
+                                v1 = [0, 0, 0]
+                                time.sleep(0.02)
+                                continue
+                            
+                            character = characters[character_index]
+                            char_x = 250
+                            char_y -= 100
+                            # Find the strokes for the character
+                            strokes = find_strokes(character, graphics_data)
+                            strokes = [[[100-point[0]/10 + char_x, point[1]/10 + char_y] for point in stroke] for stroke in strokes]
+                    
+
+                            if strokes is None:
+                                mode = "manual"
+                                time.sleep(0.02)
+                                continue
+
+                            stroke_index = 0
+                            median_index = 0
+
+                            t = 0
+                            p0 = [x, y, z]
+                            v0 = [0, 0, PEN_LIFT_VELOCITY]
+                            p1 = [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], PAPER_HEIGHT]
+                            v1 = [0, 0, -PEN_LIFT_VELOCITY]
                         else:
                             t = 0
                             p0 = [x, y, z]
@@ -279,7 +386,7 @@ def plot_3d():
     line, = ax.plot([], [], [], 'b-', label='Hermite Curve')
     point, = ax.plot([], [], [], 'ro')  # Current point
 
-    ax.set_xlim(-300, 300)
+    ax.set_xlim(300, -300)
     ax.set_ylim(-300, 300)
     ax.set_zlim(-100, 500)
     ax.set_xlabel('X')
