@@ -74,6 +74,8 @@ def output_json():
                 "S1":10,
                 "S5":200
             })
+        
+        print(data)
 
         if not no_serial_connection:
             ser.write(data.encode())
@@ -114,10 +116,14 @@ def keyboard_input():
         char_x = 250
         char_y = 0
 
-        def hermite_curve_init(_p0 = [x, y, z], _v0 = [100, 0, 0], _p1 = [250, 0, 250], _v1 = [0, 100, 0]):
+        def hermite_curve_init(_p0=None, _v0=[100, 0, 0], _p1=[250, 0, 250], _v1=[0, 100, 0]):
+            global x, y, z
             nonlocal t, p0, v0, p1, v1
             t = 0
-            p0 = _p0
+            if _p0 is None:
+                p0 = [x, y, z]  # Use global x, y, z for _p0 by default
+            else:
+                p0 = _p0
             v0 = _v0
             p1 = _p1
             v1 = _v1
