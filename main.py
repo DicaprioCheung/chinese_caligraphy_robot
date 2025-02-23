@@ -3,14 +3,23 @@ import keyboard
 import threading
 import time
 import numpy as np
-
 import serial
 import serial.tools.list_ports
+import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
+from matplotlib.animation import FuncAnimation
+import tkinter as tk
+from tkinter import ttk
+from tkinter import messagebox
+import tkinter.font as tkFont
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 end_program = False
 is_emergency = False
 
 mode = "manual"
+mode_init_do_once = False
+characters = '大吉大利' # '出入平安' '恭喜發財' '大吉大利' '萬事如意' '心想事成' '步步高升' '財源廣進' '福如東海' '壽比南山' '年年有餘' '笑口常開' '吉祥如意' '龍馬精神' '青春常駐' '福壽雙全' '福星高照' '福祿雙全' '福祿壽喜' '福祿壽星' '福祿壽禧'
 
 x = 277.5104065
 y = -13.75
@@ -92,7 +101,7 @@ def find_strokes(character, graphics_data, char_x, char_y):
     return None
     
 def keyboard_input():
-    global x, y, z, angle, claw, is_emergency, end_program, mode
+    global x, y, z, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters
 
     try:
         p0 = [x, y, z]
@@ -110,7 +119,6 @@ def keyboard_input():
         median_index = 0
         character_index = 0
 
-        characters = '大吉大利' # '出入平安' '恭喜發財' '大吉大利' '萬事如意' '心想事成' '步步高升' '財源廣進' '福如東海' '壽比南山' '年年有餘' '笑口常開' '吉祥如意' '龍馬精神' '青春常駐' '福壽雙全' '福星高照' '福祿雙全' '福祿壽喜' '福祿壽星' '福祿壽禧'
                     
         character = '大' ## 大吉大利
         char_x = 250
@@ -197,7 +205,7 @@ def keyboard_input():
         while True:
             if keyboard.is_pressed(' '):
                 is_emergency = True
-                mode = "manual"
+                update_mode("manual")
             if keyboard.is_pressed('\b'):
                 is_emergency = False
 
@@ -206,33 +214,16 @@ def keyboard_input():
                 break
 
             if keyboard.is_pressed('1'):
-                mode = "manual"
+                update_mode("manual")
             if keyboard.is_pressed('2'):
-                if mode != "hermite_test":
-                    hermite_curve_init()
-                mode = "hermite_test"
+                update_mode("hermite_test")
             if keyboard.is_pressed('3'):
-                if mode != "character_test":
-                    if not character_init(character, char_x, char_y):
-                        mode = "manual"
-                        time.sleep(0.02)
-                        continue
-                mode = "character_test"
+                update_mode("character_test")
             if keyboard.is_pressed('4'):
-                if mode != "words_test":
-                    character_index = 0
-                    character = characters[character_index]
-
-                    char_x = 250
-                    char_y = 50 
-
-                    if not character_init(character, char_x, char_y):
-                        mode = "manual"
-                        time.sleep(0.02)
-                        continue
-                mode = "words_test"
+                update_mode("words_test")
             
             if mode == "manual":
+                mode_init_do_once = False
                 if keyboard.is_pressed('w'):
                     x += 1
                 if keyboard.is_pressed('s'):
@@ -254,9 +245,20 @@ def keyboard_input():
                 if keyboard.is_pressed('h'):
                     claw -= 1
             elif mode == "hermite_test":
+                if mode_init_do_once:
+                    mode_init_do_once = False
+                    hermite_curve_init()
+
                 if hermite_curve_run(): # if the curve is finished
-                    mode = "manual"
+                    update_mode("manual")
             elif mode == "character_test":
+                if mode_init_do_once:
+                    mode_init_do_once = False
+                    if not character_init(character, char_x, char_y):
+                        update_mode("manual")
+                        time.sleep(0.02)
+                        continue
+
                 if character_run(): # if the character is finished
                     # final lift up the pen from paper
                     mode = "hermite_test"
@@ -269,6 +271,19 @@ def keyboard_input():
                     time.sleep(0.02)
                     continue
             elif mode == "words_test":
+                if mode_init_do_once:
+                    mode_init_do_once = False
+                    character_index = 0
+                    character = characters[character_index]
+
+                    char_x = 250
+                    char_y = 50 
+
+                    if not character_init(character, char_x, char_y):
+                        update_mode("manual")
+                        time.sleep(0.02)
+                        continue
+
                 if character_run(): # if the character is finished
                     character_index += 1 # go to next character
                     if character_index >= len(characters): # if finish writing all characters
@@ -288,10 +303,10 @@ def keyboard_input():
                     char_y -= 100
                     
                     if not character_init(character, char_x, char_y):
-                        mode = "manual"
+                        update_mode("manual")
                         time.sleep(0.02)
                         continue
-
+            
             time.sleep(0.02)
 
     except Exception as e:
@@ -299,32 +314,18 @@ def keyboard_input():
         is_emergency = True
         end_program = True
 
-import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d import Axes3D
-from matplotlib.animation import FuncAnimation
+def update_mode(new_mode):
+    global mode, mode_init_do_once
+    mode = new_mode
+    mode_init_do_once = True
 
-def plot_3d():
-    # Disable matplotlib hotkeys
-    plt.rcParams['keymap.save'] = [] # Disable 's' hotkey
-    plt.rcParams['keymap.quit'] = [] # Disable 'q' hotkey
-    plt.rcParams['keymap.grid'] = [] # Disable 'g' hotkey
-    plt.rcParams['keymap.yscale'] = [] # Disable 'l' hotkey
-    plt.rcParams['keymap.xscale'] = [] # Disable 'k' hotkey
-    plt.rcParams['keymap.fullscreen'] = [] # Disable 'f' hotkey
+def update_characters(new_characters):
+    if mode == "character_test" or mode == "words_test": 
+        return
+    global characters
+    characters = new_characters
 
-    fig = plt.figure()
-    ax = fig.add_subplot(111, projection='3d')
-    line, = ax.plot([], [], [], 'b-', label='Hermite Curve')
-    point, = ax.plot([], [], [], 'ro')  # Current point
-
-    ax.set_xlim(300, -300)
-    ax.set_ylim(-300, 300)
-    ax.set_zlim(-100, 500)
-    ax.set_xlabel('X')
-    ax.set_ylabel('Y')
-    ax.set_zlabel('Z')
-    ax.set_title('3D Hermite Curve')
-
+def plot_3d(ax, line, point):
     trajectory = []
 
     def update(frame):
@@ -336,17 +337,145 @@ def plot_3d():
         point.set_3d_properties([z])
         return line, point
 
-    ani = FuncAnimation(fig, update, frames=np.arange(0, 1, 0.01), interval=10, blit=True)
-    plt.legend()
-    plt.show()
+    ani = FuncAnimation(ax.figure, update, frames=np.arange(0, 1, 0.01), interval=10, blit=True)
+    return ani
 
-# Creating a thread and passing an argument
+def create_ui():
+    root = tk.Tk()
+    root.title("Chinese Calligraphy Robot")
+    root.geometry("2400x1500")  # Set the initial size of the window
+    
+    # Set the default font size
+    default_font = tkFont.nametofont("TkDefaultFont")
+    default_font.configure(size=24)
+
+    # Create a 2x2 grid layout
+    root.grid_rowconfigure(0, weight=1)
+    root.grid_rowconfigure(1, weight=1)
+    root.grid_columnconfigure(0, weight=1)
+    root.grid_columnconfigure(1, weight=1)
+
+    # Camera feed placeholder
+    camera_feed = tk.Label(root, text="Camera Feed", bg="black", fg="white")
+    camera_feed.grid(row=0, column=0, sticky="nsew")
+
+    # Plot 3D
+    plot_frame = tk.Frame(root)
+    plot_frame.grid(row=0, column=1, sticky="nsew")
+    fig = plt.figure()
+    ax = fig.add_subplot(111, projection='3d')
+    line, = ax.plot([], [], [], 'b-', label='Hermite Curve')
+    point, = ax.plot([], [], [], 'ro')  # Current point
+    ax.set_xlim(300, -300)
+    ax.set_ylim(-300, 300)
+    ax.set_zlim(-100, 500)
+    ax.set_xlabel('X')
+    ax.set_ylabel('Y')
+    ax.set_zlabel('Z')
+    ax.set_title('3D Hermite Curve')
+    canvas = FigureCanvasTkAgg(fig, master=plot_frame)
+    canvas.get_tk_widget().pack(fill="both", expand=True)
+
+    # Basic buttons
+    button_frame = tk.Frame(root)
+    button_frame.grid(row=1, column=0, sticky="nsew")
+
+    def emergency():
+        global is_emergency
+        is_emergency = True
+
+    def reset_emergency():
+        global is_emergency
+        is_emergency = False
+
+    emergency_button = tk.Button(button_frame, text="Emergency", command=lambda: emergency())
+    emergency_button.pack(fill="x")
+    reset_emergency_button = tk.Button(button_frame, text="Reset Emergency", command=lambda: reset_emergency())
+    reset_emergency_button.pack(fill="x")
+    manual_mode_button = tk.Button(button_frame, text="Manual Mode", command=lambda: update_mode("manual"))
+    manual_mode_button.pack(fill="x")
+    hermite_mode_button = tk.Button(button_frame, text="Hermite Mode", command=lambda: update_mode("hermite_test"))
+    hermite_mode_button.pack(fill="x")
+    character_mode_button = tk.Button(button_frame, text="Character Mode", command=lambda: update_mode("character_test"))
+    character_mode_button.pack(fill="x")
+    word_mode_button = tk.Button(button_frame, text="Word Mode", command=lambda: update_mode("words_test"))
+    word_mode_button.pack(fill="x")
+
+    # XYZ and angle control buttons
+    control_frame = tk.Frame(button_frame)
+    control_frame.pack(fill="x")
+
+    def start_update(var_name, delta):
+        update_mode("manual")
+        def update():
+            global x, y, z, angle, claw
+            if var_name == 'x':
+                x += delta
+            elif var_name == 'y':
+                y += delta
+            elif var_name == 'z':
+                z += delta
+            elif var_name == 'angle':
+                angle += delta
+            elif var_name == 'claw':
+                claw += delta
+            if holding[var_name]:
+                root.after(20, update)  # Adjust the interval as needed
+        holding[var_name] = True
+        update()
+
+    def stop_update(var_name):
+        holding[var_name] = False
+
+    holding = {'x': False, 'y': False, 'z': False, 'angle': False, 'claw': False}
+
+    def create_button(frame, text, var_name, delta, row, column):
+        button = tk.Button(frame, text=text)
+        button.grid(row=row, column=column)
+        button.bind("<ButtonPress>", lambda event: start_update(var_name, delta))
+        button.bind("<ButtonRelease>", lambda event: stop_update(var_name))
+
+    create_button(control_frame, "X+", 'x', 1, 0, 0)
+    create_button(control_frame, "X-", 'x', -1, 0, 1)
+    create_button(control_frame, "Y+", 'y', 1, 1, 0)
+    create_button(control_frame, "Y-", 'y', -1, 1, 1)
+    create_button(control_frame, "Z+", 'z', 1, 2, 0)
+    create_button(control_frame, "Z-", 'z', -1, 2, 1)
+    create_button(control_frame, "Angle+", 'angle', 0.3, 3, 0)
+    create_button(control_frame, "Angle-", 'angle', -0.3, 3, 1)
+    create_button(control_frame, "Claw Open", 'claw', 1, 4, 0)
+    create_button(control_frame, "Claw Close", 'claw', -1, 4, 1)
+
+    # Fai Chun buttons and textbox
+    fai_chun_frame = tk.Frame(root)
+    fai_chun_frame.grid(row=1, column=1, sticky="nsew")
+
+    tk.Button(fai_chun_frame, text="出入平安", command=lambda: update_characters('出入平安')).pack(fill="x")
+    tk.Button(fai_chun_frame, text="恭喜發財", command=lambda: update_characters('恭喜發財')).pack(fill="x")
+    tk.Button(fai_chun_frame, text="大吉大利", command=lambda: update_characters('大吉大利')).pack(fill="x")
+    tk.Button(fai_chun_frame, text="萬事如意", command=lambda: update_characters('萬事如意')).pack(fill="x")
+    tk.Button(fai_chun_frame, text="心想事成", command=lambda: update_characters('心想事成')).pack(fill="x")
+
+    custom_characters_label = tk.Label(fai_chun_frame, text="Custom Characters:")
+    custom_characters_label.pack(fill="x")
+    custom_characters_entry = tk.Entry(fai_chun_frame)
+    custom_characters_entry.pack(fill="x")
+    custom_characters_button = tk.Button(fai_chun_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()))
+    custom_characters_button.pack(fill="x")
+
+    # Start the animation
+    ani = plot_3d(ax, line, point)
+
+    root.mainloop()
+
+# Creating threads for output_json and keyboard_input
 thread = threading.Thread(target=output_json)
 thread2 = threading.Thread(target=keyboard_input)
 thread.start()
 thread2.start()
 
-plot_3d()
+# Start the UI in the main thread
+create_ui()
 
 thread.join()
 thread2.join()
