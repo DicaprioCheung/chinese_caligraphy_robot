@@ -344,7 +344,7 @@ def create_ui():
     root = tk.Tk()
     root.title("Chinese Calligraphy Robot")
     root.geometry("2400x1500")  # Set the initial size of the window
-    
+
     # Set the default font size
     default_font = tkFont.nametofont("TkDefaultFont")
     default_font.configure(size=24)
@@ -356,7 +356,7 @@ def create_ui():
     root.grid_columnconfigure(1, weight=1)
 
     # Camera feed placeholder
-    camera_feed = tk.Label(root, text="Camera Feed", bg="black", fg="white")
+    camera_feed = tk.Label(root, text="Camera Feed", bg="black", fg="white", font=default_font)
     camera_feed.grid(row=0, column=0, sticky="nsew")
 
     # Plot 3D
@@ -388,18 +388,31 @@ def create_ui():
         global is_emergency
         is_emergency = False
 
-    emergency_button = tk.Button(button_frame, text="Emergency", command=lambda: emergency())
+    emergency_button = tk.Button(button_frame, text="Emergency", command=lambda: emergency(), font=default_font)
     emergency_button.pack(fill="x")
-    reset_emergency_button = tk.Button(button_frame, text="Reset Emergency", command=lambda: reset_emergency())
+    reset_emergency_button = tk.Button(button_frame, text="Reset Emergency", command=lambda: reset_emergency(), font=default_font)
     reset_emergency_button.pack(fill="x")
-    manual_mode_button = tk.Button(button_frame, text="Manual Mode", command=lambda: update_mode("manual"))
-    manual_mode_button.pack(fill="x")
-    hermite_mode_button = tk.Button(button_frame, text="Hermite Mode", command=lambda: update_mode("hermite_test"))
-    hermite_mode_button.pack(fill="x")
-    character_mode_button = tk.Button(button_frame, text="Character Mode", command=lambda: update_mode("character_test"))
-    character_mode_button.pack(fill="x")
-    word_mode_button = tk.Button(button_frame, text="Word Mode", command=lambda: update_mode("words_test"))
-    word_mode_button.pack(fill="x")
+
+    # Mode frame
+    mode_frame = tk.Frame(button_frame)
+    mode_frame.pack(fill="x")
+
+    mode_label = tk.Label(mode_frame, text="Mode: manual", font=default_font)
+    mode_label.grid(row=0, column=0, columnspan=4)
+
+    def update_mode(new_mode):
+        global mode
+        mode = new_mode
+        mode_label.config(text=f"Mode: {mode}")
+
+    manual_mode_button = tk.Button(mode_frame, text="Manual Mode", command=lambda: update_mode("manual"), font=default_font)
+    manual_mode_button.grid(row=1, column=0)
+    hermite_mode_button = tk.Button(mode_frame, text="Hermite Mode", command=lambda: update_mode("hermite_test"), font=default_font)
+    hermite_mode_button.grid(row=1, column=1)
+    character_mode_button = tk.Button(mode_frame, text="Character Mode", command=lambda: update_mode("character_test"), font=default_font)
+    character_mode_button.grid(row=1, column=2)
+    word_mode_button = tk.Button(mode_frame, text="Word Mode", command=lambda: update_mode("words_test"), font=default_font)
+    word_mode_button.grid(row=1, column=3)
 
     # XYZ and angle control buttons
     control_frame = tk.Frame(button_frame)
@@ -411,14 +424,19 @@ def create_ui():
             global x, y, z, angle, claw
             if var_name == 'x':
                 x += delta
+                x_label.config(text=f"X: {x:.2f}")
             elif var_name == 'y':
                 y += delta
+                y_label.config(text=f"Y: {y:.2f}")
             elif var_name == 'z':
                 z += delta
+                z_label.config(text=f"Z: {z:.2f}")
             elif var_name == 'angle':
                 angle += delta
+                angle_label.config(text=f"Angle: {angle:.2f}")
             elif var_name == 'claw':
                 claw += delta
+                claw_label.config(text=f"Claw: {claw:.2f}")
             if holding[var_name]:
                 root.after(20, update)  # Adjust the interval as needed
         holding[var_name] = True
@@ -430,38 +448,60 @@ def create_ui():
     holding = {'x': False, 'y': False, 'z': False, 'angle': False, 'claw': False}
 
     def create_button(frame, text, var_name, delta, row, column):
-        button = tk.Button(frame, text=text)
+        button = tk.Button(frame, text=text, font=default_font)
         button.grid(row=row, column=column)
         button.bind("<ButtonPress>", lambda event: start_update(var_name, delta))
         button.bind("<ButtonRelease>", lambda event: stop_update(var_name))
 
     create_button(control_frame, "X+", 'x', 1, 0, 0)
-    create_button(control_frame, "X-", 'x', -1, 0, 1)
+    x_label = tk.Label(control_frame, text=f"X: {x:.2f}", font=default_font)
+    x_label.grid(row=0, column=1)
+    create_button(control_frame, "X-", 'x', -1, 0, 2)
+
     create_button(control_frame, "Y+", 'y', 1, 1, 0)
-    create_button(control_frame, "Y-", 'y', -1, 1, 1)
+    y_label = tk.Label(control_frame, text=f"Y: {y:.2f}", font=default_font)
+    y_label.grid(row=1, column=1)
+    create_button(control_frame, "Y-", 'y', -1, 1, 2)
+
     create_button(control_frame, "Z+", 'z', 1, 2, 0)
-    create_button(control_frame, "Z-", 'z', -1, 2, 1)
+    z_label = tk.Label(control_frame, text=f"Z: {z:.2f}", font=default_font)
+    z_label.grid(row=2, column=1)
+    create_button(control_frame, "Z-", 'z', -1, 2, 2)
+
     create_button(control_frame, "Angle+", 'angle', 0.3, 3, 0)
-    create_button(control_frame, "Angle-", 'angle', -0.3, 3, 1)
+    angle_label = tk.Label(control_frame, text=f"Angle: {angle:.2f}", font=default_font)
+    angle_label.grid(row=3, column=1)
+    create_button(control_frame, "Angle-", 'angle', -0.3, 3, 2)
+
     create_button(control_frame, "Claw Open", 'claw', 1, 4, 0)
-    create_button(control_frame, "Claw Close", 'claw', -1, 4, 1)
+    claw_label = tk.Label(control_frame, text=f"Claw: {claw:.2f}", font=default_font)
+    claw_label.grid(row=4, column=1)
+    create_button(control_frame, "Claw Close", 'claw', -1, 4, 2)
 
     # Fai Chun buttons and textbox
     fai_chun_frame = tk.Frame(root)
     fai_chun_frame.grid(row=1, column=1, sticky="nsew")
 
-    tk.Button(fai_chun_frame, text="出入平安", command=lambda: update_characters('出入平安')).pack(fill="x")
-    tk.Button(fai_chun_frame, text="恭喜發財", command=lambda: update_characters('恭喜發財')).pack(fill="x")
-    tk.Button(fai_chun_frame, text="大吉大利", command=lambda: update_characters('大吉大利')).pack(fill="x")
-    tk.Button(fai_chun_frame, text="萬事如意", command=lambda: update_characters('萬事如意')).pack(fill="x")
-    tk.Button(fai_chun_frame, text="心想事成", command=lambda: update_characters('心想事成')).pack(fill="x")
+    tk.Button(fai_chun_frame, text="出入平安", command=lambda: update_characters('出入平安'), font=default_font).pack(fill="x")
+    tk.Button(fai_chun_frame, text="恭喜發財", command=lambda: update_characters('恭喜發財'), font=default_font).pack(fill="x")
+    tk.Button(fai_chun_frame, text="大吉大利", command=lambda: update_characters('大吉大利'), font=default_font).pack(fill="x")
+    tk.Button(fai_chun_frame, text="萬事如意", command=lambda: update_characters('萬事如意'), font=default_font).pack(fill="x")
+    tk.Button(fai_chun_frame, text="心想事成", command=lambda: update_characters('心想事成'), font=default_font).pack(fill="x")
 
-    custom_characters_label = tk.Label(fai_chun_frame, text="Custom Characters:")
+    custom_characters_label = tk.Label(fai_chun_frame, text="Custom Characters:", font=default_font)
     custom_characters_label.pack(fill="x")
-    custom_characters_entry = tk.Entry(fai_chun_frame)
+    custom_characters_entry = tk.Entry(fai_chun_frame, font=default_font)
     custom_characters_entry.pack(fill="x")
-    custom_characters_button = tk.Button(fai_chun_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()))
+    custom_characters_button = tk.Button(fai_chun_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()), font=default_font)
     custom_characters_button.pack(fill="x")
+
+    characters_label = tk.Label(fai_chun_frame, text=f"Characters: {characters}", font=default_font)
+    characters_label.pack(fill="x")
+
+    def update_characters(new_characters):
+        global characters
+        characters = new_characters
+        characters_label.config(text=f"Characters: {characters}")
 
     # Start the animation
     ani = plot_3d(ax, line, point)
