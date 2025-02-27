@@ -13,6 +13,7 @@ from tkinter import ttk
 from tkinter import messagebox
 import tkinter.font as tkFont
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import traceback
 
 end_program = False
 is_emergency = False
@@ -27,7 +28,7 @@ z = 276.5822754
 angle = 90
 claw = 180
 
-PAPER_HEIGHT = 100
+PAPER_HEIGHT = 75
 PEN_LIFT_VELOCITY = 200
 PEN_SPEED = 0.5
 
@@ -69,6 +70,11 @@ def output_json():
     while True:
         if end_program:
             break
+
+        if claw > 280:
+            claw = 280
+        if claw < 160:
+            claw = 160
 
         if is_emergency:
             data = json.dumps({"T": 0})
@@ -157,9 +163,11 @@ def keyboard_input():
                 return True
 
         def character_init(_character, _char_x, _char_y):
-            nonlocal strokes, stroke_index, median_index
+            nonlocal strokes, stroke_index, median_index, graphics_data
             strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
+            print(strokes)
             if strokes is None:
+                print(f"Character '{_character}' not found in graphics data.")
                 return False
 
             stroke_index = 0
@@ -241,9 +249,9 @@ def keyboard_input():
                 if keyboard.is_pressed('g'):
                     angle -= 0.3
                 if keyboard.is_pressed('y'):
-                    claw += 1
+                    claw += 0.5
                 if keyboard.is_pressed('h'):
-                    claw -= 1
+                    claw -= 0.5
             elif mode == "hermite_test":
                 if mode_init_do_once:
                     mode_init_do_once = False
@@ -311,6 +319,7 @@ def keyboard_input():
 
     except Exception as e:
         print(e)
+        traceback.print_exc()
         is_emergency = True
         end_program = True
 
@@ -390,8 +399,6 @@ def create_ui():
 
     emergency_button = tk.Button(button_frame, text="Emergency", command=lambda: emergency(), font=default_font)
     emergency_button.pack(fill="x")
-    reset_emergency_button = tk.Button(button_frame, text="Reset Emergency", command=lambda: reset_emergency(), font=default_font)
-    reset_emergency_button.pack(fill="x")
 
     # Mode frame
     mode_frame = tk.Frame(button_frame)
@@ -399,11 +406,6 @@ def create_ui():
 
     mode_label = tk.Label(mode_frame, text="Mode: manual", font=default_font)
     mode_label.grid(row=0, column=0, columnspan=4)
-
-    def update_mode(new_mode):
-        global mode
-        mode = new_mode
-        mode_label.config(text=f"Mode: {mode}")
 
     manual_mode_button = tk.Button(mode_frame, text="Manual Mode", command=lambda: update_mode("manual"), font=default_font)
     manual_mode_button.grid(row=1, column=0)
@@ -424,19 +426,14 @@ def create_ui():
             global x, y, z, angle, claw
             if var_name == 'x':
                 x += delta
-                x_label.config(text=f"X: {x:.2f}")
             elif var_name == 'y':
                 y += delta
-                y_label.config(text=f"Y: {y:.2f}")
             elif var_name == 'z':
                 z += delta
-                z_label.config(text=f"Z: {z:.2f}")
             elif var_name == 'angle':
                 angle += delta
-                angle_label.config(text=f"Angle: {angle:.2f}")
             elif var_name == 'claw':
                 claw += delta
-                claw_label.config(text=f"Claw: {claw:.2f}")
             if holding[var_name]:
                 root.after(20, update)  # Adjust the interval as needed
         holding[var_name] = True
@@ -473,14 +470,20 @@ def create_ui():
     angle_label.grid(row=3, column=1)
     create_button(control_frame, "Angle-", 'angle', -0.3, 3, 2)
 
-    create_button(control_frame, "Claw Open", 'claw', 1, 4, 0)
+    create_button(control_frame, "Claw Open", 'claw', -0.5, 4, 0)
     claw_label = tk.Label(control_frame, text=f"Claw: {claw:.2f}", font=default_font)
     claw_label.grid(row=4, column=1)
-    create_button(control_frame, "Claw Close", 'claw', -1, 4, 2)
+    create_button(control_frame, "Claw Close", 'claw', 0.5, 4, 2)
+    
+    reset_emergency_button = tk.Button(button_frame, text="Reset Emergency", command=lambda: reset_emergency(), font=default_font)
+    reset_emergency_button.pack(fill="x")
 
     # Fai Chun buttons and textbox
     fai_chun_frame = tk.Frame(root)
     fai_chun_frame.grid(row=1, column=1, sticky="nsew")
+
+    characters_label = tk.Label(fai_chun_frame, text=f"Characters: {characters}", font=default_font)
+    characters_label.pack(fill="x")
 
     tk.Button(fai_chun_frame, text="出入平安", command=lambda: update_characters('出入平安'), font=default_font).pack(fill="x")
     tk.Button(fai_chun_frame, text="恭喜發財", command=lambda: update_characters('恭喜發財'), font=default_font).pack(fill="x")
@@ -495,13 +498,19 @@ def create_ui():
     custom_characters_button = tk.Button(fai_chun_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()), font=default_font)
     custom_characters_button.pack(fill="x")
 
-    characters_label = tk.Label(fai_chun_frame, text=f"Characters: {characters}", font=default_font)
-    characters_label.pack(fill="x")
-
-    def update_characters(new_characters):
-        global characters
-        characters = new_characters
+    def update_labels():
+        global x, y, z, angle, claw, mode, characters
+        x_label.config(text=f"X: {x:.2f}")
+        y_label.config(text=f"Y: {y:.2f}")
+        z_label.config(text=f"Z: {z:.2f}")
+        angle_label.config(text=f"Angle: {angle:.2f}")
+        claw_label.config(text=f"Claw: {claw:.2f}")
+        mode_label.config(text=f"Mode: {mode}")
         characters_label.config(text=f"Characters: {characters}")
+        root.after(20, update_labels)  # Schedule the function to be called again after 20ms
+
+    # Start the label update loop
+    update_labels()
 
     # Start the animation
     ani = plot_3d(ax, line, point)

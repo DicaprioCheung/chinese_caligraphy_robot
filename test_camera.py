@@ -1,5 +1,6 @@
 import cv2
 import os
+import time
 
 # Create directory if it doesn't exist
 if not os.path.exists('image'):
@@ -20,7 +21,7 @@ def take_picture(camera_index):
         print(f"Camera {camera_index} could not be opened.")
         return
 
-    print(f"Press 's' to take a picture from camera {camera_index} or 'q' to exit.")
+    print(f"Press 'm' to take a picture from camera {camera_index} or 'q' to exit.")
     while True:
         ret, frame = cap.read()
         if not ret:
@@ -29,9 +30,10 @@ def take_picture(camera_index):
         cv2.imshow(f'Camera {camera_index}', frame)
 
         key = cv2.waitKey(1)
-        if key & 0xFF == ord('s'):
+        if key & 0xFF == ord('m'):
             # Save the picture
-            filename = f'image/camera_{camera_index}.png'
+            timestamp = time.strftime("%Y%m%d-%H%M%S")
+            filename = f'image/camera_{camera_index}_{timestamp}.png'
             cv2.imwrite(filename, frame)
             print(f"Picture saved: {filename}")
         elif key & 0xFF == ord('q'):
@@ -46,4 +48,4 @@ if __name__ == "__main__":
 
     if cameras:
         # Show feed from the first connected camera
-        take_picture(cameras[1])
+        take_picture(cameras[0])
