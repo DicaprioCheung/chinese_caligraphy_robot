@@ -1,0 +1,44 @@
+import cv2
+import numpy as np
+import tensorflow as tf
+
+# Load the trained model
+model = tf.keras.models.load_model('object_classification_model.h5')
+
+# Class labels
+class_labels = ['no_maobi', 'maobi_on_paper', 'maobi_touch_paper', 'maobi_off_paper']
+
+# Start capturing from the USB camera
+cap = cv2.VideoCapture(0)
+
+if not cap.isOpened():
+    print("Error: Could not open USB camera.")
+    exit()
+
+while True:
+    ret, frame = cap.read()
+    if not ret:
+        print("Error: Could not read frame.")
+        break
+
+    # Preprocess the image
+    img = cv2.resize(frame, (150, 150))  # Resize to match model input shape
+    img = img / 255.0  # Rescale pixel values
+    img = np.expand_dims(img, axis=0)  # Add batch dimension
+
+    # Predict the class
+    predictions = model.predict(img)
+    class_index = np.argmax(predictions[0])
+    class_label = class_labels[class_index]
+
+    # Display the label on the frame
+    cv2.putText(frame, f'Class: {class_label}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+    cv2.imshow('Camera', frame)
+
+    # Exit on 'q' key press
+    if cv2.waitKey(1) & 0xFF == ord('q'):
+        break
+
+# Release the camera and close windows
+cap.release()
+cv2.destroyAllWindows()
