@@ -56,7 +56,7 @@ else:
     model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
 
 # Train the model
-model.fit(train_generator, validation_data=valid_generator, epochs=300)
+model.fit(train_generator, validation_data=valid_generator, epochs=200)
 
 # Save the model
 model.save(model_path)
