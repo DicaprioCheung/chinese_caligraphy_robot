@@ -40,15 +40,15 @@ else:
     print("Creating a new model")
     # Model definition
     model = Sequential([
-        Conv2D(32, (3, 3), activation='relu', input_shape=(img_width, img_height, 3)),
-        MaxPooling2D(pool_size=(2, 2)),
-        Conv2D(64, (3, 3), activation='relu'),
-        MaxPooling2D(pool_size=(2, 2)),
-        Conv2D(128, (3, 3), activation='relu'),
-        MaxPooling2D(pool_size=(2, 2)),
-        Flatten(),
-        Dense(128, activation='relu'),
-        Dropout(0.5),
+        Conv2D(32, (3, 3), activation='relu', input_shape=(img_width, img_height, 3)), # 148, 148, 32
+        MaxPooling2D(pool_size=(2, 2)), # 74, 74, 32
+        Conv2D(64, (3, 3), activation='relu'), # 72, 72, 64
+        MaxPooling2D(pool_size=(2, 2)), # 36, 36, 64
+        Conv2D(128, (3, 3), activation='relu'), # 34, 34, 128
+        MaxPooling2D(pool_size=(2, 2)), # 17, 17, 128
+        Flatten(), # 36992
+        Dense(128, activation='relu'), # 128
+        Dropout(0.5), # 128
         Dense(4, activation='softmax')  # 4 classes
     ])
 
@@ -56,7 +56,7 @@ else:
     model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
 
 # Train the model
-model.fit(train_generator, validation_data=valid_generator, epochs=150)
+model.fit(train_generator, validation_data=valid_generator, epochs=300)
 
 # Save the model
 model.save(model_path)
