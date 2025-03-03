@@ -28,9 +28,12 @@ while True:
         break
 
     # Preprocess the image
-    img = cv2.resize(frame, (150, 150))  # Resize to match model input shape
+    img = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)  # Convert to grayscale
+    img = cv2.resize(img, (150, 150))  # Resize to match model input shape
+    img = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)  # Convert grayscale back to RGB
     img = img / 255.0  # Rescale pixel values
     img = np.expand_dims(img, axis=0)  # Add batch dimension
+
 
     # Predict the class
     predictions = model.predict(img)
