@@ -1,6 +1,12 @@
 import cv2
 import numpy as np
 import tensorflow as tf
+import os
+import time
+
+# Create directory if it doesn't exist
+if not os.path.exists('../image'):
+    os.makedirs('../image')
 
 # Load the trained model
 model = tf.keras.models.load_model('object_classification_model.h5')
@@ -31,13 +37,19 @@ while True:
     class_index = np.argmax(predictions[0])
     class_label = class_labels[class_index]
 
+    key = cv2.waitKey(1)
+    if key & 0xFF == ord('m'):
+        # Save the picture
+        timestamp = time.strftime("%Y%m%d-%H%M%S")
+        filename = f'../image/camera_0_{timestamp}.png'
+        cv2.imwrite(filename, frame)
+        print(f"Picture saved: {filename}")
+    elif key & 0xFF == ord('q'):
+        break
+
     # Display the label on the frame
     cv2.putText(frame, f'Class: {class_label}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
     cv2.imshow('Camera', frame)
-
-    # Exit on 'q' key press
-    if cv2.waitKey(1) & 0xFF == ord('q'):
-        break
 
 # Release the camera and close windows
 cap.release()
