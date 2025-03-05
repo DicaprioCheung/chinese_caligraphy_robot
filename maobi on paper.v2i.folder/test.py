@@ -12,7 +12,7 @@ if not os.path.exists('../image'):
 model = tf.keras.models.load_model('object_classification_model.h5')
 
 # Class labels
-class_labels = ['no_maobi', 'maobi_on_paper', 'maobi_off_paper']
+class_labels = ['maobi_off_paper', 'maobi_on_paper', 'no_maobi']
 
 # Start capturing from the USB camera
 cap = cv2.VideoCapture(0)

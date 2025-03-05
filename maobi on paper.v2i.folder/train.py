@@ -3,12 +3,14 @@ import tensorflow as tf
 from tensorflow.keras.preprocessing.image import ImageDataGenerator
 from tensorflow.keras.models import Sequential, load_model
 from tensorflow.keras.layers import Conv2D, MaxPooling2D, Flatten, Dense, Dropout
+from tensorflow.keras.callbacks import ModelCheckpoint
 
 # Directories
 train_dir = './train'
 valid_dir = './valid'
 test_dir = './test'
 model_path = 'object_classification_model.h5'
+checkpoint_path = 'best_model.h5'
 
 # Image parameters
 img_width, img_height = 480, 480
@@ -71,8 +73,18 @@ else:
     # Compile the model
     model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
 
-# Train the model
-model.fit(train_generator, validation_data=valid_generator, epochs=100)
+# Define the ModelCheckpoint callback
+checkpoint = ModelCheckpoint(
+    checkpoint_path,
+    monitor='val_accuracy',
+    save_best_only=True,
+    save_weights_only=False,
+    mode='max',
+    verbose=1
+)
 
-# Save the model
+# Train the model with the checkpoint callback
+model.fit(train_generator, validation_data=valid_generator, epochs=100, callbacks=[checkpoint])
+
+# Save the final model
 model.save(model_path)
