@@ -15,6 +15,16 @@ import tkinter.font as tkFont
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import traceback
 
+import cv2
+import tensorflow as tf
+from PIL import Image, ImageTk
+
+# Load the trained model
+model = tf.keras.models.load_model('best_model.h5')
+
+# Class labels
+class_labels = ['maobi_off_paper', 'maobi_on_paper', 'no_maobi']
+
 end_program = False
 is_emergency = False
 
@@ -90,7 +100,7 @@ def output_json():
                 "S5":200
             })
         
-        print(data)
+        # print(data)
 
         if not no_serial_connection:
             ser.write(data.encode())
@@ -349,7 +359,41 @@ def plot_3d(ax, line, point):
     ani = FuncAnimation(ax.figure, update, frames=np.arange(0, 1, 0.01), interval=10, blit=True)
     return ani
 
+def update_camera_feed():
+    ret, frame = cap.read()
+    if not ret:
+        print("Error: Could not read frame.")
+        return
+
+    # Preprocess the image
+    img = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)  # Convert to grayscale
+    img = cv2.resize(img, (480, 480))  # Resize to match model input shape
+    img = cv2.equalizeHist(img)  # Apply auto-contrast via histogram equalization
+    img = img / 255.0  # Rescale pixel values
+    img = np.expand_dims(img, axis=-1)  # Add channel dimension for grayscale
+    img = np.expand_dims(img, axis=0)  # Add batch dimension
+
+    # Predict the class
+    predictions = model.predict(img, verbose = 0) # verbose = 0 to suppress the output
+    class_index = np.argmax(predictions[0])
+    class_label = class_labels[class_index]
+
+    # Display the label on the frame
+    cv2.putText(frame, f'Class: {class_label}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+
+    # Convert the frame to a format suitable for tkinter
+    frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    img_tk = ImageTk.PhotoImage(image=Image.fromarray(frame))
+
+    # Update the label with the new image
+    camera_feed.config(image=img_tk)
+    camera_feed.image = img_tk
+
+    # Schedule the function to be called again after 20ms
+    root.after(20, update_camera_feed)
+
 def create_ui():
+    global camera_feed, root, cap
     root = tk.Tk()
     root.title("Chinese Calligraphy Robot")
     root.geometry("2400x1500")  # Set the initial size of the window
@@ -367,6 +411,12 @@ def create_ui():
     # Camera feed placeholder
     camera_feed = tk.Label(root, text="Camera Feed", bg="black", fg="white", font=default_font)
     camera_feed.grid(row=0, column=0, sticky="nsew")
+    
+    # Start capturing from the USB camera
+    cap = cv2.VideoCapture(0)
+    if not cap.isOpened():
+        print("Error: Could not open USB camera.")
+        return
 
     # Plot 3D
     plot_frame = tk.Frame(root)
@@ -514,6 +564,9 @@ def create_ui():
 
     # Start the animation
     ani = plot_3d(ax, line, point)
+
+    # Start the camera feed update loop
+    update_camera_feed()
 
     root.mainloop()
 

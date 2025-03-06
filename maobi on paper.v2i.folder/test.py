@@ -10,6 +10,7 @@ if not os.path.exists('../image'):
 
 # Load the trained model
 model = tf.keras.models.load_model('object_classification_model.h5')
+# model = tf.keras.models.load_model('best_model.h5')
 
 # Class labels
 class_labels = ['maobi_off_paper', 'maobi_on_paper', 'no_maobi']
