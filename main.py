@@ -24,6 +24,7 @@ model = tf.keras.models.load_model('best_model.h5')
 
 # Class labels
 class_labels = ['maobi_off_paper', 'maobi_on_paper', 'no_maobi']
+class_label = 'no_maobi'
 
 end_program = False
 is_emergency = False
@@ -36,7 +37,7 @@ x = 277.5104065
 y = -13.75
 z = 276.5822754
 angle = 90
-claw = 180
+claw = 250
 
 paper_height = 55
 PEN_LIFT_VELOCITY = 200
@@ -117,7 +118,7 @@ def find_strokes(character, graphics_data, char_x, char_y):
     return None
     
 def keyboard_input():
-    global x, y, z, paper_height, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters
+    global x, y, z, paper_height, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters, class_label
 
     try:
         p0 = [x, y, z]
@@ -239,6 +240,8 @@ def keyboard_input():
                 update_mode("character_test")
             if keyboard.is_pressed('4'):
                 update_mode("words_test")
+            if keyboard.is_pressed('5'):
+                update_mode("paper_height_calibration")
             
             if mode == "manual":
                 mode_init_do_once = False
@@ -324,6 +327,42 @@ def keyboard_input():
                         update_mode("manual")
                         time.sleep(0.02)
                         continue
+            elif mode == "paper_height_calibration":
+                if mode_init_do_once:
+                    mode_init_do_once = False
+                    calibration_stage = 0
+                    hermite_curve_init()
+
+                if calibration_stage == 0:
+                    if hermite_curve_run():
+                        calibration_stage = 1
+                elif calibration_stage == 1:
+                    if z > 100:
+                        z -= 1
+                    elif z > 50:
+                        z -= 0.5
+                    else:
+                        z -= 0.3
+                        
+                    if class_label == 'maobi_on_paper':
+                        calibration_stage = 2
+
+                    if z <= 20:
+                        z = 20
+                        update_mode("manual")
+                elif calibration_stage == 2:
+                    z += 0.1
+                    if class_label != 'maobi_on_paper':
+                        paper_height = z
+                        update_mode("manual")
+
+                    if z >= 100:
+                        z = 100
+                        update_mode("manual")
+                    
+
+
+
             
             time.sleep(0.02)
 
@@ -360,6 +399,7 @@ def plot_3d(ax, line, point):
     return ani
 
 def update_camera_feed():
+    global class_label
     ret, frame = cap.read()
     if not ret:
         print("Error: Could not read frame.")
@@ -455,7 +495,7 @@ def create_ui():
     mode_frame.pack(fill="x")
 
     mode_label = tk.Label(mode_frame, text="Mode: manual", font=default_font)
-    mode_label.grid(row=0, column=0, columnspan=4)
+    mode_label.grid(row=0, column=0, columnspan=5)
 
     manual_mode_button = tk.Button(mode_frame, text="Manual Mode", command=lambda: update_mode("manual"), font=default_font)
     manual_mode_button.grid(row=1, column=0)
@@ -465,6 +505,8 @@ def create_ui():
     character_mode_button.grid(row=1, column=2)
     word_mode_button = tk.Button(mode_frame, text="Word Mode", command=lambda: update_mode("words_test"), font=default_font)
     word_mode_button.grid(row=1, column=3)
+    calibration_button = tk.Button(mode_frame, text="Calibration Mode", command=lambda: update_mode("paper_height_calibration"), font=default_font)
+    calibration_button.grid(row=1, column=4)
 
     # XYZ and angle control buttons
     control_frame = tk.Frame(button_frame)
