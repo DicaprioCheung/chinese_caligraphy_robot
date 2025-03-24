@@ -38,7 +38,7 @@ z = 276.5822754
 angle = 90
 claw = 180
 
-PAPER_HEIGHT = 75
+paper_height = 55
 PEN_LIFT_VELOCITY = 200
 PEN_SPEED = 0.5
 
@@ -117,7 +117,7 @@ def find_strokes(character, graphics_data, char_x, char_y):
     return None
     
 def keyboard_input():
-    global x, y, z, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters
+    global x, y, z, paper_height, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters
 
     try:
         p0 = [x, y, z]
@@ -186,7 +186,7 @@ def keyboard_input():
             hermite_curve_init(
                 [x, y, z],
                 [0, 0, PEN_LIFT_VELOCITY],
-                [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], PAPER_HEIGHT],
+                [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
                 [0, 0, -PEN_LIFT_VELOCITY]
             )
             return True
@@ -207,15 +207,15 @@ def keyboard_input():
                         hermite_curve_init(
                             [x, y, z],
                             [0, 0, PEN_LIFT_VELOCITY],
-                            [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], PAPER_HEIGHT],
+                            [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
                             [0, 0, -PEN_LIFT_VELOCITY]
                         )
                 else:
                     # go to next point in the stroke
                     hermite_curve_init(
-                        [strokes[stroke_index][median_index - 1][0], strokes[stroke_index][median_index - 1][1], PAPER_HEIGHT],
+                        [strokes[stroke_index][median_index - 1][0], strokes[stroke_index][median_index - 1][1], paper_height],
                         [strokes[stroke_index][median_index][0] - strokes[stroke_index][max(median_index - 2, 0)][0], strokes[stroke_index][median_index][1] - strokes[stroke_index][max(median_index - 2, 0)][1], 0],
-                        [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], PAPER_HEIGHT],
+                        [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
                         [strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][0] - strokes[stroke_index][median_index - 1][0], strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][1] - strokes[stroke_index][median_index - 1][1], 0]
                     )
             return False
@@ -283,7 +283,7 @@ def keyboard_input():
                     hermite_curve_init(
                         [x, y, z],
                         [0, 0, 250],
-                        [x, y, PAPER_HEIGHT + 50],
+                        [x, y, paper_height + 50],
                         [0, 0, 0]
                     )
                     time.sleep(0.02)
@@ -310,7 +310,7 @@ def keyboard_input():
                         hermite_curve_init(
                             [x, y, z],
                             [0, 0, 250],
-                            [x, y, PAPER_HEIGHT + 50],
+                            [x, y, paper_height + 50],
                             [0, 0, 0]
                         )
                         time.sleep(0.02)
@@ -406,10 +406,10 @@ def create_ui():
     root.grid_rowconfigure(0, weight=1)
     root.grid_rowconfigure(1, weight=1)
     root.grid_columnconfigure(0, weight=1)
-    root.grid_columnconfigure(1, weight=1)
+    root.grid_columnconfigure(1, weight=2)
 
     # Camera feed placeholder
-    camera_feed = tk.Label(root, text="Camera Feed", bg="black", fg="white", font=default_font)
+    camera_feed = tk.Label(root, text="Camera Feed", bg="black", fg="white", font=default_font, width=640, height=480)
     camera_feed.grid(row=0, column=0, sticky="nsew")
     
     # Start capturing from the USB camera
@@ -421,7 +421,7 @@ def create_ui():
     # Plot 3D
     plot_frame = tk.Frame(root)
     plot_frame.grid(row=0, column=1, sticky="nsew")
-    fig = plt.figure()
+    fig = plt.figure(figsize=(10, 8))
     ax = fig.add_subplot(111, projection='3d')
     line, = ax.plot([], [], [], 'b-', label='Hermite Curve')
     point, = ax.plot([], [], [], 'ro')  # Current point
@@ -471,15 +471,18 @@ def create_ui():
     control_frame.pack(fill="x")
 
     def start_update(var_name, delta):
-        update_mode("manual")
+        if var_name != 'paper_height':
+            update_mode("manual")
         def update():
-            global x, y, z, angle, claw
+            global x, y, z, paper_height, angle, claw
             if var_name == 'x':
                 x += delta
             elif var_name == 'y':
                 y += delta
             elif var_name == 'z':
                 z += delta
+            elif var_name == 'paper_height':
+                paper_height += delta
             elif var_name == 'angle':
                 angle += delta
             elif var_name == 'claw':
@@ -492,7 +495,7 @@ def create_ui():
     def stop_update(var_name):
         holding[var_name] = False
 
-    holding = {'x': False, 'y': False, 'z': False, 'angle': False, 'claw': False}
+    holding = {'x': False, 'y': False, 'z': False, 'paper_height': False, 'angle': False, 'claw': False}
 
     def create_button(frame, text, var_name, delta, row, column):
         button = tk.Button(frame, text=text, font=default_font)
@@ -515,15 +518,20 @@ def create_ui():
     z_label.grid(row=2, column=1)
     create_button(control_frame, "Z-", 'z', -1, 2, 2)
 
-    create_button(control_frame, "Angle+", 'angle', 0.3, 3, 0)
-    angle_label = tk.Label(control_frame, text=f"Angle: {angle:.2f}", font=default_font)
-    angle_label.grid(row=3, column=1)
-    create_button(control_frame, "Angle-", 'angle', -0.3, 3, 2)
+    create_button(control_frame, "Height+", 'paper_height', 1, 3, 0)
+    paper_height_label = tk.Label(control_frame, text=f"Paper Height: {paper_height:.2f}", font=default_font)
+    paper_height_label.grid(row=3, column=1)
+    create_button(control_frame, "Height-", 'paper_height', -1, 3, 2)
 
-    create_button(control_frame, "Claw Open", 'claw', -0.5, 4, 0)
+    create_button(control_frame, "Angle+", 'angle', 0.3, 4, 0)
+    angle_label = tk.Label(control_frame, text=f"Angle: {angle:.2f}", font=default_font)
+    angle_label.grid(row=4, column=1)
+    create_button(control_frame, "Angle-", 'angle', -0.3, 4, 2)
+
+    create_button(control_frame, "Claw Open", 'claw', -0.5, 5, 0)
     claw_label = tk.Label(control_frame, text=f"Claw: {claw:.2f}", font=default_font)
-    claw_label.grid(row=4, column=1)
-    create_button(control_frame, "Claw Close", 'claw', 0.5, 4, 2)
+    claw_label.grid(row=5, column=1)
+    create_button(control_frame, "Claw Close", 'claw', 0.5, 5, 2)
     
     reset_emergency_button = tk.Button(button_frame, text="Reset Emergency", command=lambda: reset_emergency(), font=default_font)
     reset_emergency_button.pack(fill="x")
@@ -549,10 +557,11 @@ def create_ui():
     custom_characters_button.pack(fill="x")
 
     def update_labels():
-        global x, y, z, angle, claw, mode, characters
+        global x, y, z, paper_height, angle, claw, mode, characters
         x_label.config(text=f"X: {x:.2f}")
         y_label.config(text=f"Y: {y:.2f}")
         z_label.config(text=f"Z: {z:.2f}")
+        paper_height_label.config(text=f"Height: {paper_height:.2f}")
         angle_label.config(text=f"Angle: {angle:.2f}")
         claw_label.config(text=f"Claw: {claw:.2f}")
         mode_label.config(text=f"Mode: {mode}")
