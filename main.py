@@ -43,23 +43,6 @@ paper_height = 55
 PEN_LIFT_VELOCITY = 200
 PEN_SPEED = 0.5
 
-# all inputs are 3d 
-def hermite_curve(p0, v0, p1, v1, t):
-    t = np.array(t).reshape(-1, 1)  # Ensure t is a numpy array and reshape to (n, 1)
-    h00 = 2 * t**3 - 3 * t**2 + 1
-    h10 = t**3 - 2 * t**2 + t
-    h01 = -2 * t**3 + 3 * t**2
-    h11 = t**3 - t**2
-
-    p0, p1, v0, v1 = map(np.array, (p0, p1, v0, v1))  # Ensure points and tangents are numpy arrays
-    p0 = p0.reshape(1, 3)
-    p1 = p1.reshape(1, 3)
-    v0 = v0.reshape(1, 3)
-    v1 = v1.reshape(1, 3)
-
-    curve = h00 * p0 + h10 * v0 + h01 * p1 + h11 * v1
-    return curve
-
 def output_json():
     global x, y, z, angle, claw, is_emergency, end_program
 
@@ -109,17 +92,83 @@ def output_json():
     
     print("Output JSON thread terminated.")
 
-def find_strokes(character, graphics_data, char_x, char_y):
-    """Find the strokes for the given character in the graphics data."""
-    for entry in graphics_data:
-        if entry['character'] == character:
-            strokes = [[[100-(float(point[0])/1024*100) + char_x, 
-                                  float(point[1] + 124)/1024*100 + char_y
-                                  ] for point in stroke] for stroke in entry['medians']]
-            return strokes
-    return None
-    
+def update_mode(new_mode):
+    global mode, mode_init_do_once
+    mode = new_mode
+    mode_init_do_once = True
+
+def update_characters(new_characters):
+    if mode == "character_test" or mode == "words_test": 
+        return
+    global characters
+    characters = new_characters
+
 def keyboard_input():
+    global x, y, z, paper_height, angle, claw, is_emergency, end_program
+    try:
+        while True:
+            if keyboard.is_pressed(' '):
+                is_emergency = True
+                update_mode("manual")
+            if keyboard.is_pressed('\b'):
+                is_emergency = False
+
+            if keyboard.is_pressed('esc'):
+                end_program = True
+                break
+
+            if keyboard.is_pressed('1'):
+                update_mode("manual")
+            if keyboard.is_pressed('2'):
+                update_mode("hermite_test")
+            if keyboard.is_pressed('3'):
+                update_mode("character_test")
+            if keyboard.is_pressed('4'):
+                update_mode("words_test")
+            if keyboard.is_pressed('5'):
+                update_mode("paper_height_calibration")
+            
+            if keyboard.is_pressed('w'):
+                update_mode("manual")
+                x += 1
+            if keyboard.is_pressed('s'):
+                update_mode("manual")
+                x -= 1
+            if keyboard.is_pressed('a'):
+                update_mode("manual")
+                y += 1
+            if keyboard.is_pressed('d'):
+                update_mode("manual")
+                y -= 1
+            if keyboard.is_pressed('r'):
+                update_mode("manual")
+                z += 1
+            if keyboard.is_pressed('f'):
+                update_mode("manual")
+                z -= 1
+            if keyboard.is_pressed('t'):
+                update_mode("manual")
+                angle += 0.3
+            if keyboard.is_pressed('g'):
+                update_mode("manual")
+                angle -= 0.3
+            if keyboard.is_pressed('y'):
+                update_mode("manual")
+                claw += 0.5
+            if keyboard.is_pressed('h'):
+                update_mode("manual")
+                claw -= 0.5
+
+            time.sleep(0.02)
+
+        print("Keyboard input thread terminated.")
+    except Exception as e:
+        print(e)
+        traceback.print_exc()
+        is_emergency = True
+        end_program = True
+
+def main_control_thread():
     global x, y, z, paper_height, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters, class_label
 
     try:
@@ -142,6 +191,33 @@ def keyboard_input():
         character = '大' ## 大吉大利
         char_x = 250
         char_y = 0
+
+        # all inputs are 3d 
+        def hermite_curve(p0, v0, p1, v1, t):
+            t = np.array(t).reshape(-1, 1)  # Ensure t is a numpy array and reshape to (n, 1)
+            h00 = 2 * t**3 - 3 * t**2 + 1
+            h10 = t**3 - 2 * t**2 + t
+            h01 = -2 * t**3 + 3 * t**2
+            h11 = t**3 - t**2
+
+            p0, p1, v0, v1 = map(np.array, (p0, p1, v0, v1))  # Ensure points and tangents are numpy arrays
+            p0 = p0.reshape(1, 3)
+            p1 = p1.reshape(1, 3)
+            v0 = v0.reshape(1, 3)
+            v1 = v1.reshape(1, 3)
+
+            curve = h00 * p0 + h10 * v0 + h01 * p1 + h11 * v1
+            return curve
+
+        def find_strokes(character, graphics_data, char_x, char_y):
+            """Find the strokes for the given character in the graphics data."""
+            for entry in graphics_data:
+                if entry['character'] == character:
+                    strokes = [[[100-(float(point[0])/1024*100) + char_x, 
+                                        float(point[1] + 124)/1024*100 + char_y
+                                        ] for point in stroke] for stroke in entry['medians']]
+                    return strokes
+            return None
 
         def hermite_curve_init(_p0=None, _v0=[100, 0, 0], _p1=[250, 0, 250], _v1=[0, 100, 0]):
             global x, y, z
@@ -224,49 +300,11 @@ def keyboard_input():
             return False
 
         while True:
-            if keyboard.is_pressed(' '):
-                is_emergency = True
-                update_mode("manual")
-            if keyboard.is_pressed('\b'):
-                is_emergency = False
-
-            if keyboard.is_pressed('esc'):
-                end_program = True
+            if end_program:
                 break
-
-            if keyboard.is_pressed('1'):
-                update_mode("manual")
-            if keyboard.is_pressed('2'):
-                update_mode("hermite_test")
-            if keyboard.is_pressed('3'):
-                update_mode("character_test")
-            if keyboard.is_pressed('4'):
-                update_mode("words_test")
-            if keyboard.is_pressed('5'):
-                update_mode("paper_height_calibration")
             
             if mode == "manual":
                 mode_init_do_once = False
-                if keyboard.is_pressed('w'):
-                    x += 1
-                if keyboard.is_pressed('s'):
-                    x -= 1
-                if keyboard.is_pressed('a'):
-                    y += 1
-                if keyboard.is_pressed('d'):
-                    y -= 1
-                if keyboard.is_pressed('r'):
-                    z += 1
-                if keyboard.is_pressed('f'):
-                    z -= 1
-                if keyboard.is_pressed('t'):
-                    angle += 0.3
-                if keyboard.is_pressed('g'):
-                    angle -= 0.3
-                if keyboard.is_pressed('y'):
-                    claw += 0.5
-                if keyboard.is_pressed('h'):
-                    claw -= 0.5
             elif mode == "hermite_test":
                 if mode_init_do_once:
                     mode_init_do_once = False
@@ -364,39 +402,13 @@ def keyboard_input():
                 
             time.sleep(0.02)
 
-        print("Keyboard input thread terminated.")
+        print("Main control thread terminated.")
 
     except Exception as e:
         print(e)
         traceback.print_exc()
         is_emergency = True
         end_program = True
-
-def update_mode(new_mode):
-    global mode, mode_init_do_once
-    mode = new_mode
-    mode_init_do_once = True
-
-def update_characters(new_characters):
-    if mode == "character_test" or mode == "words_test": 
-        return
-    global characters
-    characters = new_characters
-
-def plot_3d(ax, line, point):
-    trajectory = []
-
-    def update(frame):
-        trajectory.append((x, y, z))
-        xs, ys, zs = zip(*trajectory)
-        line.set_data(xs, ys)
-        line.set_3d_properties(zs)
-        point.set_data([x], [y])
-        point.set_3d_properties([z])
-        return line, point
-
-    ani = FuncAnimation(ax.figure, update, frames=np.arange(0, 1, 0.01), interval=10, blit=True)
-    return ani
 
 def update_camera_feed():
     global end_program, class_label, img_tk
@@ -442,16 +454,6 @@ def update_camera_feed():
     # Release the camera and close the window
     cap.release()
     print("Camera feed thread terminated.")
-
-
-def update_camera_feed_gui():
-    global img_tk, root
-    # Update the label with the new image
-    camera_feed.config(image=img_tk)
-    camera_feed.image = img_tk
-
-    # Schedule the function to be called again after 20ms
-    root.after(20, update_camera_feed_gui)
 
 def create_ui():
     global camera_feed, root, img_tk
@@ -629,8 +631,32 @@ def create_ui():
     # Start the label update loop
     update_labels()
 
+    def plot_3d(ax, line, point):
+        trajectory = []
+
+        def update(frame):
+            trajectory.append((x, y, z))
+            xs, ys, zs = zip(*trajectory)
+            line.set_data(xs, ys)
+            line.set_3d_properties(zs)
+            point.set_data([x], [y])
+            point.set_3d_properties([z])
+            return line, point
+
+        ani = FuncAnimation(ax.figure, update, frames=np.arange(0, 1, 0.01), interval=10, blit=True)
+        return ani
+
     # Start the animation
     ani = plot_3d(ax, line, point)
+
+    def update_camera_feed_gui():
+        global img_tk, root
+        # Update the label with the new image
+        camera_feed.config(image=img_tk)
+        camera_feed.image = img_tk
+
+        # Schedule the function to be called again after 20ms
+        root.after(20, update_camera_feed_gui)
 
     # Start the camera feed update loop
     update_camera_feed_gui()
@@ -643,6 +669,7 @@ def create_ui():
         else:
             root.after(100, check_end_program)  # Check again after 100ms
 
+    # Start the end program check loop
     check_end_program()
 
     try:
@@ -656,7 +683,7 @@ import signal
 # Signal handler for clean termination
 def signal_handler(sig, frame):
     global end_program, root
-    print("Terminating program...")
+    print("Terminating program... abc")
     end_program = True  # Signal all threads to stop
     if root:
         root.quit()  # Exit the tkinter main loop
@@ -667,12 +694,14 @@ signal.signal(signal.SIGINT, signal_handler)
 # Main program
 if __name__ == "__main__":
     # Create threads for background tasks
-    thread = threading.Thread(target=output_json)
-    thread2 = threading.Thread(target=keyboard_input)
-    thread3 = threading.Thread(target=update_camera_feed)
+    thread = threading.Thread(target=main_control_thread)
+    thread2 = threading.Thread(target=output_json)
+    thread3 = threading.Thread(target=keyboard_input)
+    thread4 = threading.Thread(target=update_camera_feed)
     thread.start()
     thread2.start()
     thread3.start()
+    thread4.start()
 
     # Start the UI in the main thread
     create_ui()
@@ -681,5 +710,6 @@ if __name__ == "__main__":
     thread.join()
     thread2.join()
     thread3.join()
+    thread4.join()
 
     print("Program terminated.")
