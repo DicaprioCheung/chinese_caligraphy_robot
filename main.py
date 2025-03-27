@@ -19,6 +19,15 @@ import cv2
 import tensorflow as tf
 from PIL import Image, ImageTk
 
+import os
+from datetime import datetime
+
+# Ensure the 'image' directory exists
+if not os.path.exists('image'):
+    os.makedirs('image')
+
+take_picture = False  # Global flag to signal taking a picture
+
 # Load the trained model
 model = tf.keras.models.load_model('best_model.h5')
 
@@ -104,7 +113,7 @@ def update_characters(new_characters):
     characters = new_characters
 
 def keyboard_input():
-    global x, y, z, paper_height, angle, claw, is_emergency, end_program
+    global x, y, z, paper_height, angle, claw, is_emergency, end_program, take_picture
     try:
         while True:
             if keyboard.is_pressed(' '):
@@ -127,6 +136,9 @@ def keyboard_input():
                 update_mode("words_test")
             if keyboard.is_pressed('5'):
                 update_mode("paper_height_calibration")
+
+            if keyboard.is_pressed('p'):
+                take_picture = True  # Signal to take a picture
             
             if keyboard.is_pressed('w'):
                 update_mode("manual")
@@ -411,21 +423,31 @@ def main_control_thread():
         end_program = True
 
 def update_camera_feed():
-    global end_program, class_label, img_tk
+    global end_program, class_label, img_tk, take_picture
+    
+    # Start capturing from the USB camera
+    cap = cv2.VideoCapture(0)
     while True:
         if end_program:
             break
         
-        # Start capturing from the USB camera
-        cap = cv2.VideoCapture(0)
         if not cap.isOpened():
             print("Error: Could not open USB camera.")
+            cap = cv2.VideoCapture(0)
             continue
 
         ret, frame = cap.read()
         if not ret:
             print("Error: Could not read frame.")
-            return
+            continue
+
+        # Save the image if the 'p' key was pressed
+        if take_picture:
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f'image/capture_{timestamp}.jpg'
+            cv2.imwrite(filename, frame)  # Save the current frame
+            print(f"Image saved: {filename}")
+            take_picture = False  # Reset the flag
 
         # Preprocess the image
         img = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)  # Convert to grayscale
