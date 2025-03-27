@@ -106,6 +106,8 @@ def output_json():
         if not no_serial_connection:
             ser.write(data.encode())
         time.sleep(0.02)
+    
+    print("Output JSON thread terminated.")
 
 def find_strokes(character, graphics_data, char_x, char_y):
     """Find the strokes for the given character in the graphics data."""
@@ -359,12 +361,10 @@ def keyboard_input():
                     if z >= 100:
                         z = 100
                         update_mode("manual")
-                    
-
-
-
-            
+                
             time.sleep(0.02)
+
+        print("Keyboard input thread terminated.")
 
     except Exception as e:
         print(e)
@@ -399,41 +399,62 @@ def plot_3d(ax, line, point):
     return ani
 
 def update_camera_feed():
-    global class_label
-    ret, frame = cap.read()
-    if not ret:
-        print("Error: Could not read frame.")
-        return
+    global end_program, class_label, img_tk
+    while True:
+        if end_program:
+            break
+        
+        # Start capturing from the USB camera
+        cap = cv2.VideoCapture(0)
+        if not cap.isOpened():
+            print("Error: Could not open USB camera.")
+            continue
 
-    # Preprocess the image
-    img = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)  # Convert to grayscale
-    img = cv2.resize(img, (480, 480))  # Resize to match model input shape
-    img = cv2.equalizeHist(img)  # Apply auto-contrast via histogram equalization
-    img = img / 255.0  # Rescale pixel values
-    img = np.expand_dims(img, axis=-1)  # Add channel dimension for grayscale
-    img = np.expand_dims(img, axis=0)  # Add batch dimension
+        ret, frame = cap.read()
+        if not ret:
+            print("Error: Could not read frame.")
+            return
 
-    # Predict the class
-    predictions = model.predict(img, verbose = 0) # verbose = 0 to suppress the output
-    class_index = np.argmax(predictions[0])
-    class_label = class_labels[class_index]
+        # Preprocess the image
+        img = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)  # Convert to grayscale
+        img = cv2.resize(img, (480, 480))  # Resize to match model input shape
+        img = cv2.equalizeHist(img)  # Apply auto-contrast via histogram equalization
+        img = img / 255.0  # Rescale pixel values
+        img = np.expand_dims(img, axis=-1)  # Add channel dimension for grayscale
+        img = np.expand_dims(img, axis=0)  # Add batch dimension
 
-    # Display the label on the frame
-    cv2.putText(frame, f'Class: {class_label}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+        # Predict the class
+        predictions = model.predict(img, verbose = 0) # verbose = 0 to suppress the output
+        class_index = np.argmax(predictions[0])
+        class_label = class_labels[class_index]
 
-    # Convert the frame to a format suitable for tkinter
-    frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-    img_tk = ImageTk.PhotoImage(image=Image.fromarray(frame))
+        # Display the label on the frame
+        cv2.putText(frame, f'Class: {class_label}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
 
+        # Convert the frame to a format suitable for tkinter
+        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        try:
+            img_tk = ImageTk.PhotoImage(image=Image.fromarray(frame))
+        except:
+            if end_program:
+                break
+    
+    # Release the camera and close the window
+    cap.release()
+    print("Camera feed thread terminated.")
+
+
+def update_camera_feed_gui():
+    global img_tk, root
     # Update the label with the new image
     camera_feed.config(image=img_tk)
     camera_feed.image = img_tk
 
     # Schedule the function to be called again after 20ms
-    root.after(20, update_camera_feed)
+    root.after(20, update_camera_feed_gui)
 
 def create_ui():
-    global camera_feed, root, cap
+    global camera_feed, root, img_tk
     root = tk.Tk()
     root.title("Chinese Calligraphy Robot")
     root.geometry("2400x1500")  # Set the initial size of the window
@@ -449,14 +470,9 @@ def create_ui():
     root.grid_columnconfigure(1, weight=2)
 
     # Camera feed placeholder
+    img_tk = ImageTk.PhotoImage(image=Image.new('RGB', (640, 480), (0, 0, 0))) # Create a black image to display initially
     camera_feed = tk.Label(root, text="Camera Feed", bg="black", fg="white", font=default_font, width=640, height=480)
     camera_feed.grid(row=0, column=0, sticky="nsew")
-    
-    # Start capturing from the USB camera
-    cap = cv2.VideoCapture(0)
-    if not cap.isOpened():
-        print("Error: Could not open USB camera.")
-        return
 
     # Plot 3D
     plot_frame = tk.Frame(root)
@@ -617,18 +633,53 @@ def create_ui():
     ani = plot_3d(ax, line, point)
 
     # Start the camera feed update loop
-    update_camera_feed()
+    update_camera_feed_gui()
 
-    root.mainloop()
+    def check_end_program():
+        """Periodically check if the program should terminate."""
+        if end_program:
+            print("Terminating program through ESC...")
+            root.quit()  # Exit the tkinter main loop
+        else:
+            root.after(100, check_end_program)  # Check again after 100ms
 
-# Creating threads for output_json and keyboard_input
-thread = threading.Thread(target=output_json)
-thread2 = threading.Thread(target=keyboard_input)
-thread.start()
-thread2.start()
+    check_end_program()
 
-# Start the UI in the main thread
-create_ui()
+    try:
+        root.mainloop()  # Start the tkinter main loop
+    except KeyboardInterrupt:
+        signal_handler(None, None)  # Handle Ctrl+C during the main loop
 
-thread.join()
-thread2.join()
+
+import signal
+
+# Signal handler for clean termination
+def signal_handler(sig, frame):
+    global end_program, root
+    print("Terminating program...")
+    end_program = True  # Signal all threads to stop
+    if root:
+        root.quit()  # Exit the tkinter main loop
+
+# Register the signal handler for Ctrl+C
+signal.signal(signal.SIGINT, signal_handler)
+
+# Main program
+if __name__ == "__main__":
+    # Create threads for background tasks
+    thread = threading.Thread(target=output_json)
+    thread2 = threading.Thread(target=keyboard_input)
+    thread3 = threading.Thread(target=update_camera_feed)
+    thread.start()
+    thread2.start()
+    thread3.start()
+
+    # Start the UI in the main thread
+    create_ui()
+
+    # Wait for threads to finish
+    thread.join()
+    thread2.join()
+    thread3.join()
+
+    print("Program terminated.")
