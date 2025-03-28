@@ -314,9 +314,11 @@ def main_control_thread():
                         return True
                     else:
                         # lift up and go to next stroke
+                        last_v1 = np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1]) - np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2])
+                        last_v1 = last_v1 / np.linalg.norm(last_v1) * PEN_LIFT_VELOCITY
                         hermite_curve_init(
-                            [x, y, z],
-                            [0, 0, PEN_LIFT_VELOCITY],
+                            [strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2][0], strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2][1], paper_height],
+                            [last_v1[0], last_v1[1], PEN_LIFT_VELOCITY],
                             [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
                             [0, 0, -PEN_LIFT_VELOCITY]
                         )
