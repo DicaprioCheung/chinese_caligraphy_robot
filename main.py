@@ -204,6 +204,10 @@ def main_control_thread():
         char_x = 250
         char_y = 0
 
+        curve_length = 0
+        delay = 0
+        DELAY = 100
+
         # all inputs are 3d 
         def hermite_curve(p0, v0, p1, v1, t):
             t = np.array(t).reshape(-1, 1)  # Ensure t is a numpy array and reshape to (n, 1)
@@ -230,10 +234,20 @@ def main_control_thread():
                                         ] for point in stroke] for stroke in entry['medians']]
                     return strokes
             return None
+        
+        def calculate_curve_length(p0, v0, p1, v1, num_samples=100):
+            length = 0
+            for i in range(num_samples - 1):
+                t0 = i / (num_samples - 1)
+                t1 = (i + 1) / (num_samples - 1)
+                p0_t0 = hermite_curve(p0, v0, p1, v1, t0)
+                p0_t1 = hermite_curve(p0, v0, p1, v1, t1)
+                length += np.linalg.norm(p0_t1 - p0_t0)
+            return length
 
-        def hermite_curve_init(_p0=None, _v0=[100, 0, 0], _p1=[250, 0, 250], _v1=[0, 100, 0]):
+        def hermite_curve_init(_p0=None, _v0=[0, 0, 100], _p1=[250, 0, 250], _v1=[0, 100, 0]):
             global x, y, z
-            nonlocal t, p0, v0, p1, v1
+            nonlocal t, p0, v0, p1, v1, curve_length
             t = 0
             if _p0 is None:
                 p0 = [x, y, z]  # Use global x, y, z for _p0 by default
@@ -242,31 +256,32 @@ def main_control_thread():
             v0 = _v0
             p1 = _p1
             v1 = _v1
+            curve_length = calculate_curve_length(p0, v0, p1, v1)
         
         # return True if the curve is finished
         def hermite_curve_run():
             global x, y, z
-            nonlocal t, p0, v0, p1, v1
+            nonlocal t, p0, v0, p1, v1, curve_length
             temp = hermite_curve(p0, v0, p1, v1, t)
             x = temp[0][0]
             y = temp[0][1]
             z = temp[0][2]
             
-            # TODO: calculate real curve_length
-            curve_length = np.sqrt((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2 + (p1[2] - p0[2]) ** 2)
             if t < 1:
+                if curve_length == 0:
+                    curve_length = calculate_curve_length(p0, v0, p1, v1)
                 t = t +  PEN_SPEED / curve_length
                 if t >= 1:
                     t = 1
                 return False
             else:
                 t = 1
+                curve_length = 0
                 return True
 
         def character_init(_character, _char_x, _char_y):
-            nonlocal strokes, stroke_index, median_index, graphics_data
+            nonlocal strokes, stroke_index, median_index, graphics_data, delay
             strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
-            print(strokes)
             if strokes is None:
                 print(f"Character '{_character}' not found in graphics data.")
                 return False
@@ -280,12 +295,16 @@ def main_control_thread():
                 [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
                 [0, 0, -PEN_LIFT_VELOCITY]
             )
+            delay = DELAY
             return True
         
         # return True if the character is finished
         def character_run():
-            nonlocal strokes, stroke_index, median_index
+            nonlocal strokes, stroke_index, median_index, delay
             if hermite_curve_run():
+                if delay > 0:
+                    delay -= 1
+                    return False
                 median_index += 1
                 if median_index >= len(strokes[stroke_index]):
                     median_index = 0
@@ -301,6 +320,7 @@ def main_control_thread():
                             [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
                             [0, 0, -PEN_LIFT_VELOCITY]
                         )
+                        delay = DELAY
                 else:
                     # go to next point in the stroke
                     hermite_curve_init(
