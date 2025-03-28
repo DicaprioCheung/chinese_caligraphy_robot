@@ -50,7 +50,7 @@ claw = 250
 
 paper_height = 55
 PEN_LIFT_VELOCITY = 200
-PEN_SPEED = 0.5
+PEN_SPEED = 1.0
 
 def output_json():
     global x, y, z, angle, claw, is_emergency, end_program
@@ -206,7 +206,7 @@ def main_control_thread():
 
         curve_length = 0
         delay = 0
-        DELAY = 100
+        DELAY = 20
 
         # all inputs are 3d 
         def hermite_curve(p0, v0, p1, v1, t):
@@ -245,7 +245,7 @@ def main_control_thread():
                 length += np.linalg.norm(p0_t1 - p0_t0)
             return length
 
-        def hermite_curve_init(_p0=None, _v0=[0, 0, 100], _p1=[250, 0, 250], _v1=[0, 100, 0]):
+        def hermite_curve_init(_p0=None, _v0=[0, 0, 100], _p1=[250, 0, 250], _v1=[0, 0, 0]):
             global x, y, z
             nonlocal t, p0, v0, p1, v1, curve_length
             t = 0
@@ -412,18 +412,24 @@ def main_control_thread():
                     if z > 100:
                         z -= 1
                     elif z > 50:
-                        z -= 0.5
-                    else:
                         z -= 0.3
+                    else:
+                        z -= 0.1
                         
                     if class_label == 'maobi_on_paper':
                         calibration_stage = 2
+                        delay = 100
 
                     if z <= 20:
                         z = 20
                         update_mode("manual")
                 elif calibration_stage == 2:
-                    z += 0.1
+                    if delay > 0:
+                        delay -= 1
+                    else:
+                        calibration_stage = 3
+                elif calibration_stage == 3:
+                    z += 0.3
                     if class_label != 'maobi_on_paper':
                         paper_height = z
                         update_mode("manual")
@@ -453,12 +459,17 @@ def update_camera_feed():
         
         if not cap.isOpened():
             print("Error: Could not open USB camera.")
+            cap.release()
+            time.sleep(1)
             cap = cv2.VideoCapture(0)
             continue
 
         ret, frame = cap.read()
         if not ret:
             print("Error: Could not read frame.")
+            cap.release()
+            time.sleep(1)
+            cap = cv2.VideoCapture(0)
             continue
 
         # Save the image if the 'p' key was pressed
@@ -471,7 +482,7 @@ def update_camera_feed():
 
         # Preprocess the image
         img = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)  # Convert to grayscale
-        img = cv2.resize(img, (480, 480))  # Resize to match model input shape
+        img = cv2.resize(img, (320, 240))  # Resize to match model input shape
         img = cv2.equalizeHist(img)  # Apply auto-contrast via histogram equalization
         img = img / 255.0  # Rescale pixel values
         img = np.expand_dims(img, axis=-1)  # Add channel dimension for grayscale
