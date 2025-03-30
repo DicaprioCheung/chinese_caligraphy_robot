@@ -395,7 +395,7 @@ def main_control_thread():
                     
                     character = characters[character_index]
                     char_x = 250
-                    char_y -= 100
+                    char_y -= 80
                     
                     if not character_init(character, char_x, char_y):
                         update_mode("manual")
