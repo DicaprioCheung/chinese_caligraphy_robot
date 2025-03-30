@@ -124,7 +124,7 @@ def keyboard_input():
 
             if keyboard.is_pressed('esc'):
                 end_program = True
-                root.after(0, root.quit)
+                # root.after(0, root.quit)
                 break
 
             if keyboard.is_pressed('1'):
@@ -661,15 +661,14 @@ def create_ui():
     characters_label.grid(row=0, column=0, columnspan=5, sticky="w")
 
     # Set the fai chun font size
-    # fai_chun_font = tkFont.nametofont("TkDefaultFont")
-    # fai_chun_font.configure(size=48)
-    
+    fai_chun_font = tkFont.Font(family="TkDefaultFont", size=48)  # Adjust size as needed
+
     # Update the buttons here with appropriate width and height
-    tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=default_font, width=2, height=5, bg='red').grid(row=1, column=0)
-    tk.Button(fai_chun_frame, text="恭\n喜\n發\n財", command=lambda: update_characters('恭喜發財'), font=default_font, width=2, height=5, bg='red').grid(row=1, column=1)
-    tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('大吉大利'), font=default_font, width=2, height=5, bg='red').grid(row=1, column=2)
-    tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=default_font, width=2, height=5, bg='red').grid(row=1, column=3)
-    tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=default_font, width=2, height=5, bg='red').grid(row=1, column=4)
+    tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="恭\n喜\n發\n財", command=lambda: update_characters('恭喜發財'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=1, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('大吉大利'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=2, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
 
     custom_characters_label = tk.Label(fai_chun_frame, text="Custom Characters:", font=default_font)
     custom_characters_label.grid(row=2, column=0, columnspan=5)
