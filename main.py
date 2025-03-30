@@ -656,20 +656,25 @@ def create_ui():
     fai_chun_frame.grid(row=1, column=1, sticky="nsew")
 
     characters_label = tk.Label(fai_chun_frame, text=f"Characters: {characters}", font=default_font)
-    characters_label.pack(fill="x")
+    characters_label.grid(row=0, column=0, columnspan=5, sticky="w")
 
-    tk.Button(fai_chun_frame, text="出入平安", command=lambda: update_characters('出入平安'), font=default_font).pack(fill="x")
-    tk.Button(fai_chun_frame, text="恭喜發財", command=lambda: update_characters('恭喜發財'), font=default_font).pack(fill="x")
-    tk.Button(fai_chun_frame, text="大吉大利", command=lambda: update_characters('大吉大利'), font=default_font).pack(fill="x")
-    tk.Button(fai_chun_frame, text="萬事如意", command=lambda: update_characters('萬事如意'), font=default_font).pack(fill="x")
-    tk.Button(fai_chun_frame, text="心想事成", command=lambda: update_characters('心想事成'), font=default_font).pack(fill="x")
+    # Set the fai chun font size
+    # fai_chun_font = tkFont.nametofont("TkDefaultFont")
+    # fai_chun_font.configure(size=48)
+    
+    # Update the buttons here with appropriate width and height
+    tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=default_font, width=2, height=5, bg='red').grid(row=1, column=0)
+    tk.Button(fai_chun_frame, text="恭\n喜\n發\n財", command=lambda: update_characters('恭喜發財'), font=default_font, width=2, height=5, bg='red').grid(row=1, column=1)
+    tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('大吉大利'), font=default_font, width=2, height=5, bg='red').grid(row=1, column=2)
+    tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=default_font, width=2, height=5, bg='red').grid(row=1, column=3)
+    tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=default_font, width=2, height=5, bg='red').grid(row=1, column=4)
 
     custom_characters_label = tk.Label(fai_chun_frame, text="Custom Characters:", font=default_font)
-    custom_characters_label.pack(fill="x")
+    custom_characters_label.grid(row=2, column=0, columnspan=5)
     custom_characters_entry = tk.Entry(fai_chun_frame, font=default_font)
-    custom_characters_entry.pack(fill="x")
+    custom_characters_entry.grid(row=3, column=0, columnspan=5)
     custom_characters_button = tk.Button(fai_chun_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()), font=default_font)
-    custom_characters_button.pack(fill="x")
+    custom_characters_button.grid(row=4, column=0, columnspan=5)
 
     def update_labels():
         global x, y, z, paper_height, angle, claw, mode, characters
