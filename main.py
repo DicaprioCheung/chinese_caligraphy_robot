@@ -113,7 +113,7 @@ def update_characters(new_characters):
     characters = new_characters
 
 def keyboard_input():
-    global x, y, z, paper_height, angle, claw, is_emergency, end_program, take_picture
+    global x, y, z, paper_height, angle, claw, is_emergency, end_program, take_picture, root
     try:
         while True:
             if keyboard.is_pressed(' '):
@@ -124,6 +124,7 @@ def keyboard_input():
 
             if keyboard.is_pressed('esc'):
                 end_program = True
+                root.after(0, root.quit)
                 break
 
             if keyboard.is_pressed('1'):
@@ -589,7 +590,7 @@ def create_ui():
         if var_name != 'paper_height':
             update_mode("manual")
         def update():
-            global x, y, z, paper_height, angle, claw
+            global x, y, z, paper_height, angle, claw, end_program
             if var_name == 'x':
                 x += delta
             elif var_name == 'y':
@@ -603,7 +604,8 @@ def create_ui():
             elif var_name == 'claw':
                 claw += delta
             if holding[var_name]:
-                root.after(20, update)  # Adjust the interval as needed
+                if not end_program:
+                    root.after(20, update)  # Adjust the interval as needed
         holding[var_name] = True
         update()
 
@@ -677,7 +679,7 @@ def create_ui():
     custom_characters_button.grid(row=4, column=0, columnspan=5)
 
     def update_labels():
-        global x, y, z, paper_height, angle, claw, mode, characters
+        global x, y, z, paper_height, angle, claw, mode, characters, end_program
         x_label.config(text=f"X: {x:.2f}")
         y_label.config(text=f"Y: {y:.2f}")
         z_label.config(text=f"Z: {z:.2f}")
@@ -686,7 +688,8 @@ def create_ui():
         claw_label.config(text=f"Claw: {claw:.2f}")
         mode_label.config(text=f"Mode: {mode}")
         characters_label.config(text=f"Characters: {characters}")
-        root.after(20, update_labels)  # Schedule the function to be called again after 20ms
+        if not end_program:
+            root.after(20, update_labels)  # Schedule the function to be called again after 20ms
 
     # Start the label update loop
     update_labels()
@@ -710,13 +713,14 @@ def create_ui():
     ani = plot_3d(ax, line, point)
 
     def update_camera_feed_gui():
-        global img_tk, root
+        global img_tk, root, end_program
         # Update the label with the new image
         camera_feed.config(image=img_tk)
         camera_feed.image = img_tk
 
         # Schedule the function to be called again after 20ms
-        root.after(20, update_camera_feed_gui)
+        if not end_program:
+            root.after(20, update_camera_feed_gui)
 
     # Start the camera feed update loop
     update_camera_feed_gui()
@@ -725,7 +729,7 @@ def create_ui():
         """Periodically check if the program should terminate."""
         if end_program:
             print("Terminating program through ESC...")
-            root.quit()  # Exit the tkinter main loop
+            root.after(0, root.quit)  # Exit the tkinter main loop
         else:
             root.after(100, check_end_program)  # Check again after 100ms
 
@@ -746,7 +750,7 @@ def signal_handler(sig, frame):
     print("Terminating program... abc")
     end_program = True  # Signal all threads to stop
     if root:
-        root.quit()  # Exit the tkinter main loop
+        root.after(0, root.quit)  # Exit the tkinter main loop
 
 # Register the signal handler for Ctrl+C
 signal.signal(signal.SIGINT, signal_handler)
