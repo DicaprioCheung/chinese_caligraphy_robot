@@ -21,8 +21,8 @@ def create_binary_array(stroke):
         # Sample points along the segment
         for t in np.linspace(0, 1, num=100):
             point = segment.point(t)
-            x = np.clip(point.real, 0, 1023).astype(int)
-            y = (900 - np.clip(point.imag, -124, 900)).astype(int)
+            x = (1024 - np.clip(point.real, 0, 1024)).astype(int)
+            y = (np.clip(point.imag, -124, 900) + 124).astype(int)
             binary_array[y, x] = 1
 
     return binary_array
@@ -67,8 +67,8 @@ def main(character):
         
         # Get the median points for the current stroke
         median_points = medians[i]
-        median_points = [(point[0], 900 - point[1]) for point in median_points]  # Invert y-axis for proper orientation
-        print(median_points)
+        median_points = [(1024 - point[0], point[1] + 124) for point in median_points]  # Invert y-axis for proper orientation
+        # print(median_points)
         
         # Find the largest fitting circles for the median points
         largest_circles = largest_fitting_circle(binary_array, median_points)
@@ -86,13 +86,14 @@ def main(character):
     # Plot the cumulative binary array
     plt.imshow(cumulative_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
     
-    plt.xlim(0, 1024)
-    plt.ylim(1024, 0)  # Invert y-axis for proper orientation
+    plt.xlim(1024, 0) # Invert x-axis for proper orientation
+    plt.ylim(0, 1024)  
     plt.gca().set_aspect('equal', adjustable='box')
     plt.title(f'Largest Fitting Circles for {character}')
     plt.show()
 
 # Example usage
 # main('⺀')  # Replace with the desired character
-main('利')
+# main('利')
+main('大')
 # main('鎏')

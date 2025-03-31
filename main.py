@@ -14,6 +14,8 @@ from tkinter import messagebox
 import tkinter.font as tkFont
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import traceback
+from scipy.ndimage import distance_transform_edt
+import svgpathtools
 
 import cv2
 import tensorflow as tf
@@ -209,6 +211,61 @@ def main_control_thread():
         delay = 0
         DELAY = 20
 
+        # Function to create a binary array from SVG stroke
+        def create_binary_array(stroke):
+            binary_array = np.zeros((1024, 1024), dtype=np.uint8)
+            
+            path = svgpathtools.parse_path(stroke)
+            for segment in path:
+                for t in np.linspace(0, 1, num=100):
+                    point = segment.point(t)
+                    x = (1024 - np.clip(point.real, 0, 1024)).astype(int)
+                    y = (np.clip(point.imag, -124, 900) + 124).astype(int)
+                    binary_array[y, x] = 1
+
+            return binary_array
+
+        # Function to find the largest fitting circle
+        def largest_fitting_circle(binary_array, points):
+            distance_transform = distance_transform_edt(binary_array == 0)
+            largest_circles = []
+            
+            for point in points:
+                y, x = point[1], point[0]
+                if 0 <= y < distance_transform.shape[0] and 0 <= x < distance_transform.shape[1]:
+                    radius = distance_transform[y, x]
+                    largest_circles.append([point[0], point[1], radius])
+            
+            return largest_circles
+
+        def find_strokes(character, graphics_data, char_x, char_y, size=100):
+            """Find the strokes for the given character in the graphics data."""
+            for entry in graphics_data:
+                if entry['character'] == character:
+                    strokes = entry['strokes']
+                    medians = entry['medians']
+                    output_strokes = []
+                    for i, stroke in enumerate(strokes):
+                        # Create a binary array for the current stroke
+                        binary_array = create_binary_array(stroke)
+                        
+                        # Get median points for the current stroke
+                        median_points = [(1024 - point[0], point[1] + 124) for point in medians[i]]
+                        
+                        # Find largest fitting circles for the median points
+                        processed_stroke = largest_fitting_circle(binary_array, median_points)
+
+                        # Append the processed stroke data
+                        processed_stroke = [[
+                            float(point[0]) / 1024 * size + char_x, 
+                            float(point[1]) / 1024 * size + char_y, 
+                            point[2]
+                        ] for point in processed_stroke]
+                        
+                        output_strokes.append(processed_stroke)
+                    return output_strokes
+            return None
+
         # all inputs are 3d 
         def hermite_curve(p0, v0, p1, v1, t):
             t = np.array(t).reshape(-1, 1)  # Ensure t is a numpy array and reshape to (n, 1)
@@ -225,16 +282,6 @@ def main_control_thread():
 
             curve = h00 * p0 + h10 * v0 + h01 * p1 + h11 * v1
             return curve
-
-        def find_strokes(character, graphics_data, char_x, char_y):
-            """Find the strokes for the given character in the graphics data."""
-            for entry in graphics_data:
-                if entry['character'] == character:
-                    strokes = [[[100-(float(point[0])/1024*100) + char_x, 
-                                        float(point[1] + 124)/1024*100 + char_y
-                                        ] for point in stroke] for stroke in entry['medians']]
-                    return strokes
-            return None
         
         def calculate_curve_length(p0, v0, p1, v1, num_samples=100):
             length = 0
