@@ -1,8 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import svgpathtools
-from scipy.ndimage import binary_fill_holes
-from skimage.draw import disk
+from scipy.ndimage import distance_transform_edt
 
 # Load character data from graphics.txt
 def load_character_data(filename, character):
@@ -26,23 +25,21 @@ def create_binary_array(stroke):
             y = (900 - np.clip(point.imag, -124, 900)).astype(int)
             binary_array[y, x] = 1
 
-    # Fill holes in the binary array
-    binary_array_filled = binary_fill_holes(binary_array)
-    return binary_array_filled
+    return binary_array
 
 # Find the largest circle that fits inside the binary array at given points
 def largest_fitting_circle(binary_array, points):
+    # Compute the distance transform of the binary array
+    distance_transform = distance_transform_edt(binary_array == 0)  # Distance to the nearest edge
+
     largest_circles = []
     
     for point in points:
-        r = 1
-        while r <= 1024:
-            rr, cc = disk((point[1], point[0]), r)
-            if np.all(rr < binary_array.shape[0]) and np.all(cc < binary_array.shape[1]):
-                if np.any(binary_array[rr, cc] == 1):
-                    break
-            r += 1
-        largest_circles.append((point, r - 1))  # r-1 is the radius of the largest fitting circle
+        # Get the distance at the specified point
+        y, x = point[1], point[0]  # Note the order of coordinates
+        if 0 <= y < distance_transform.shape[0] and 0 <= x < distance_transform.shape[1]:
+            radius = distance_transform[y, x]  # Maximum radius that fits
+            largest_circles.append((point, radius))  # Store the point and radius as an integer
     
     return largest_circles
 
@@ -98,3 +95,4 @@ def main(character):
 # Example usage
 # main('⺀')  # Replace with the desired character
 main('利')
+# main('鎏')
