@@ -139,6 +139,11 @@ def keyboard_input():
                 update_mode("words_test")
             if keyboard.is_pressed('5'):
                 update_mode("paper_height_calibration")
+            if keyboard.is_pressed('6'):
+                update_mode("character_3d_test")
+            if keyboard.is_pressed('7'):
+                update_mode("words_3d_test")
+
 
             if keyboard.is_pressed('p'):
                 take_picture = True  # Signal to take a picture
@@ -239,6 +244,7 @@ def main_control_thread():
             return largest_circles
 
         def find_strokes(character, graphics_data, char_x, char_y, size=100):
+            global paper_height
             """Find the strokes for the given character in the graphics data."""
             for entry in graphics_data:
                 if entry['character'] == character:
@@ -259,7 +265,7 @@ def main_control_thread():
                         processed_stroke = [[
                             float(point[0]) / 1024 * size + char_x, 
                             float(point[1]) / 1024 * size + char_y, 
-                            point[2]
+                            paper_height + (20 - float(point[2])) / 4 # point[2]: average 20, min 0 max 60
                         ] for point in processed_stroke]
                         
                         output_strokes.append(processed_stroke)
@@ -362,11 +368,9 @@ def main_control_thread():
                         return True
                     else:
                         # lift up and go to next stroke
-                        last_v1 = np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1]) - np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2])
-                        last_v1 = last_v1 / np.linalg.norm(last_v1) * PEN_LIFT_VELOCITY
                         hermite_curve_init(
-                            [strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2][0], strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2][1], paper_height],
-                            [last_v1[0], last_v1[1], PEN_LIFT_VELOCITY],
+                            [strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1][0], strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1][1], paper_height],
+                            [0, 0, PEN_LIFT_VELOCITY],
                             [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
                             [0, 0, -PEN_LIFT_VELOCITY]
                         )
@@ -378,6 +382,70 @@ def main_control_thread():
                         [strokes[stroke_index][median_index][0] - strokes[stroke_index][max(median_index - 2, 0)][0], strokes[stroke_index][median_index][1] - strokes[stroke_index][max(median_index - 2, 0)][1], 0],
                         [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
                         [strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][0] - strokes[stroke_index][median_index - 1][0], strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][1] - strokes[stroke_index][median_index - 1][1], 0]
+                    )
+            return False
+        
+        def character_3d_init(_character, _char_x, _char_y):
+            nonlocal strokes, stroke_index, median_index, graphics_data, delay
+            strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
+            if strokes is None:
+                print(f"Character '{_character}' not found in graphics data.")
+                return False
+
+            stroke_index = 0
+            median_index = 0
+
+            hermite_curve_init(
+                [x, y, z],
+                [0, 0, PEN_LIFT_VELOCITY],
+                strokes[stroke_index][median_index],
+                [0, 0, -PEN_LIFT_VELOCITY]
+            )
+            delay = DELAY
+            return True
+        
+        # return True if the character is finished
+        def character_3d_run():
+            nonlocal strokes, stroke_index, median_index, delay
+            if hermite_curve_run():
+                if delay > 0:
+                    delay -= 1
+                    return False
+                median_index += 1
+                if median_index >= len(strokes[stroke_index]):
+                    median_index = 0
+                    stroke_index += 1
+                    if stroke_index >= len(strokes):
+                        # if finish writing this character:
+                        last_v1 = np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1]) - np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 2])
+                        normalized_last_v1 = last_v1 / np.linalg.norm(last_v1)
+                        this_v0 = normalized_last_v1 * PEN_LIFT_VELOCITY
+                        this_p1 = np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1]) + normalized_last_v1 * 10
+                        hermite_curve_init(
+                            strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1],
+                            this_v0.tolist(),
+                            [this_p1[0], this_p1[1], paper_height + 50],
+                            [0, 0, PEN_LIFT_VELOCITY]
+                        )
+                        return True
+                    else:
+                        # lift up and go to next stroke
+                        last_v1 = np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1]) - np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2])
+                        last_v1 = last_v1 / np.linalg.norm(last_v1) * PEN_LIFT_VELOCITY
+                        hermite_curve_init(
+                            strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1],
+                            last_v1.tolist(),
+                            strokes[stroke_index][median_index],
+                            [0, 0, -PEN_LIFT_VELOCITY]
+                        )
+                        delay = DELAY
+                else:
+                    # go to next point in the stroke
+                    hermite_curve_init(
+                        strokes[stroke_index][median_index - 1],
+                        (np.array(strokes[stroke_index][median_index]) - np.array(strokes[stroke_index][max(median_index - 2, 0)])).tolist(),
+                        strokes[stroke_index][median_index],
+                        (np.array(strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)]) - np.array(strokes[stroke_index][median_index - 1])).tolist(),
                     )
             return False
 
@@ -397,6 +465,7 @@ def main_control_thread():
             elif mode == "character_test":
                 if mode_init_do_once:
                     mode_init_do_once = False
+                    character = characters[0]
                     if not character_init(character, char_x, char_y):
                         update_mode("manual")
                         time.sleep(0.02)
@@ -411,6 +480,19 @@ def main_control_thread():
                         [x, y, paper_height + 50],
                         [0, 0, 0]
                     )
+                    time.sleep(0.02)
+                    continue
+            elif mode == "character_3d_test":
+                if mode_init_do_once:
+                    mode_init_do_once = False
+                    character = characters[0]
+                    if not character_3d_init(character, char_x, char_y):
+                        update_mode("manual")
+                        time.sleep(0.02)
+                        continue
+
+                if character_3d_run(): # if the character is finished
+                    update_mode("manual")
                     time.sleep(0.02)
                     continue
             elif mode == "words_test":
@@ -438,6 +520,35 @@ def main_control_thread():
                             [x, y, paper_height + 50],
                             [0, 0, 0]
                         )
+                        time.sleep(0.02)
+                        continue
+                    
+                    character = characters[character_index]
+                    char_x = 250
+                    char_y -= 80
+                    
+                    if not character_init(character, char_x, char_y):
+                        update_mode("manual")
+                        time.sleep(0.02)
+                        continue
+            elif mode == "words_3d_test":
+                if mode_init_do_once:
+                    mode_init_do_once = False
+                    character_index = 0
+                    character = characters[character_index]
+
+                    char_x = 250
+                    char_y = 50 
+
+                    if not character_3d_init(character, char_x, char_y):
+                        update_mode("manual")
+                        time.sleep(0.02)
+                        continue
+
+                if character_3d_run(): # if the character is finished
+                    character_index += 1 # go to next character
+                    if character_index >= len(characters): # if finish writing all characters
+                        update_mode("manual")
                         time.sleep(0.02)
                         continue
                     
@@ -616,18 +727,22 @@ def create_ui():
     mode_frame.pack(fill="x")
 
     mode_label = tk.Label(mode_frame, text="Mode: manual", font=default_font)
-    mode_label.grid(row=0, column=0, columnspan=5)
+    mode_label.grid(row=0, column=0, columnspan=7)
 
-    manual_mode_button = tk.Button(mode_frame, text="Manual Mode", command=lambda: update_mode("manual"), font=default_font)
+    manual_mode_button = tk.Button(mode_frame, text="Manual", command=lambda: update_mode("manual"), font=default_font)
     manual_mode_button.grid(row=1, column=0)
-    hermite_mode_button = tk.Button(mode_frame, text="Hermite Mode", command=lambda: update_mode("hermite_test"), font=default_font)
+    hermite_mode_button = tk.Button(mode_frame, text="Hermite", command=lambda: update_mode("hermite_test"), font=default_font)
     hermite_mode_button.grid(row=1, column=1)
-    character_mode_button = tk.Button(mode_frame, text="Character Mode", command=lambda: update_mode("character_test"), font=default_font)
+    character_mode_button = tk.Button(mode_frame, text="Character", command=lambda: update_mode("character_test"), font=default_font)
     character_mode_button.grid(row=1, column=2)
-    word_mode_button = tk.Button(mode_frame, text="Word Mode", command=lambda: update_mode("words_test"), font=default_font)
+    word_mode_button = tk.Button(mode_frame, text="Fai Chun", command=lambda: update_mode("words_test"), font=default_font)
     word_mode_button.grid(row=1, column=3)
-    calibration_button = tk.Button(mode_frame, text="Calibration Mode", command=lambda: update_mode("paper_height_calibration"), font=default_font)
+    calibration_button = tk.Button(mode_frame, text="Calibrate", command=lambda: update_mode("paper_height_calibration"), font=default_font)
     calibration_button.grid(row=1, column=4)
+    character_3d_mode_button = tk.Button(mode_frame, text="Character 3D", command=lambda: update_mode("character_3d_test"), font=default_font)
+    character_3d_mode_button.grid(row=1, column=5)
+    word_3d_mode_button = tk.Button(mode_frame, text="Fai Chun 3D", command=lambda: update_mode("words_3d_test"), font=default_font)
+    word_3d_mode_button.grid(row=1, column=6)
 
     # XYZ and angle control buttons
     control_frame = tk.Frame(button_frame)
