@@ -30,6 +30,9 @@ if not os.path.exists('image'):
 
 take_picture = False  # Global flag to signal taking a picture
 
+reboot_output_json_flag = False  # Global flag to signal rebooting the output JSON thread
+reboot_camera_feed_flag = False  # Global flag to signal rebooting the camera feed thread
+
 # Load the trained model
 model = tf.keras.models.load_model('best_model.h5')
 
@@ -55,7 +58,7 @@ PEN_LIFT_VELOCITY = 200
 PEN_SPEED = 1.0
 
 def output_json():
-    global x, y, z, angle, claw, is_emergency, end_program
+    global x, y, z, angle, claw, is_emergency, end_program, reboot_output_json_flag
 
     ports = serial.tools.list_ports.comports()
     for port in ports:
@@ -97,6 +100,21 @@ def output_json():
         
         # print(data)
 
+        if reboot_output_json_flag:
+            print("rebooting output JSON thread...")
+            if ser is not None:
+                ser.close()
+            time.sleep(3)
+            reboot_output_json_flag = False
+            try:
+                ser = serial.Serial("COM4", 115200)  # Change "COM3" to your actual port
+                print('Connected to Serial port')
+                no_serial_connection = False
+            except:
+                print('Error, cannot connect to Serial port')
+                no_serial_connection = True
+            continue
+
         if not no_serial_connection:
             ser.write(data.encode())
         time.sleep(0.02)
@@ -128,6 +146,13 @@ def keyboard_input():
                 end_program = True
                 # root.after(0, root.quit)
                 break
+
+            if keyboard.is_pressed('f1'):
+                global reboot_output_json_flag
+                reboot_output_json_flag = True
+            if keyboard.is_pressed('f2'):
+                global reboot_camera_feed_flag
+                reboot_camera_feed_flag = True
 
             if keyboard.is_pressed('1'):
                 update_mode("manual")
@@ -614,13 +639,21 @@ def main_control_thread():
         end_program = True
 
 def update_camera_feed():
-    global end_program, class_label, img_tk, take_picture
+    global end_program, class_label, img_tk, take_picture, reboot_camera_feed_flag
     
     # Start capturing from the USB camera
     cap = cv2.VideoCapture(0)
     while True:
         if end_program:
             break
+
+        if reboot_camera_feed_flag:
+            reboot_camera_feed_flag = False
+            print("rebooting USB camera thread...")
+            cap.release()
+            time.sleep(1)
+            cap = cv2.VideoCapture(0)
+            continue
         
         if not cap.isOpened():
             print("Error: Could not open USB camera.")
@@ -801,10 +834,10 @@ def create_ui():
     z_label.grid(row=2, column=1)
     create_button(control_frame, "Z-", 'z', -1, 2, 2)
 
-    create_button(control_frame, "Height+", 'paper_height', 1, 3, 0)
+    create_button(control_frame, "Height+", 'paper_height', 0.1, 3, 0)
     paper_height_label = tk.Label(control_frame, text=f"Paper Height: {paper_height:.2f}", font=default_font)
     paper_height_label.grid(row=3, column=1)
-    create_button(control_frame, "Height-", 'paper_height', -1, 3, 2)
+    create_button(control_frame, "Height-", 'paper_height', -0.1, 3, 2)
 
     create_button(control_frame, "Angle+", 'angle', 0.3, 4, 0)
     angle_label = tk.Label(control_frame, text=f"Angle: {angle:.2f}", font=default_font)
