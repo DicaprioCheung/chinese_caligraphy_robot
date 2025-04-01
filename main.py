@@ -50,7 +50,7 @@ z = 276.5822754
 angle = 90
 claw = 250
 
-paper_height = 55
+paper_height = 73
 PEN_LIFT_VELOCITY = 200
 PEN_SPEED = 1.0
 
@@ -411,15 +411,20 @@ def main_control_thread():
                 if delay > 0:
                     delay -= 1
                     return False
+                
+                if stroke_index >= len(strokes):
+                    # after finish the last lift up
+                    return True
                 median_index += 1
                 if median_index >= len(strokes[stroke_index]):
                     median_index = 0
                     stroke_index += 1
                     if stroke_index >= len(strokes):
-                        # if finish writing this character:
+                        # last lift up
                         last_v1 = np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1]) - np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 2])
                         normalized_last_v1 = last_v1 / np.linalg.norm(last_v1)
                         this_v0 = normalized_last_v1 * PEN_LIFT_VELOCITY
+                        this_v0[2] = PEN_LIFT_VELOCITY
                         this_p1 = np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1]) + normalized_last_v1 * 10
                         hermite_curve_init(
                             strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1],
@@ -427,7 +432,6 @@ def main_control_thread():
                             [this_p1[0], this_p1[1], paper_height + 50],
                             [0, 0, PEN_LIFT_VELOCITY]
                         )
-                        return True
                     else:
                         # lift up and go to next stroke
                         last_v1 = np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1]) - np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2])
