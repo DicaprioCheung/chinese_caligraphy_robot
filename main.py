@@ -56,6 +56,7 @@ claw = 250
 paper_height = 73
 PEN_LIFT_VELOCITY = 200
 PEN_SPEED = 1.0
+STRAIGHT_PEN_SPEED = 0.5
 
 def output_json():
     global x, y, z, angle, claw, is_emergency, end_program, reboot_output_json_flag
@@ -168,6 +169,12 @@ def keyboard_input():
                 update_mode("character_3d_test")
             if keyboard.is_pressed('7'):
                 update_mode("words_3d_test")
+            if keyboard.is_pressed('8'):
+                update_mode("straight_line_test")
+            if keyboard.is_pressed('9'):
+                update_mode("character_straight_test")
+            if keyboard.is_pressed('0'):
+                update_mode("words_straight_test")
 
 
             if keyboard.is_pressed('p'):
@@ -231,15 +238,17 @@ def main_control_thread():
         stroke_index = 0
         median_index = 0
         character_index = 0
+        straight_line_state = 'moving' # 'lift up' 'moving' 'put down' 'writing'
 
                     
         character = '大' ## 大吉大利
         char_x = 250
         char_y = 0
 
-        curve_length = 0
+        path_length = 0
         delay = 0
         DELAY = 20
+        STRAIGHT_DELAY = 50
 
         # Function to create a binary array from SVG stroke
         def create_binary_array(stroke):
@@ -326,7 +335,7 @@ def main_control_thread():
 
         def hermite_curve_init(_p0=None, _v0=[0, 0, 100], _p1=[250, 0, 250], _v1=[0, 0, 0]):
             global x, y, z
-            nonlocal t, p0, v0, p1, v1, curve_length
+            nonlocal t, p0, v0, p1, v1, path_length
             t = 0
             if _p0 is None:
                 p0 = [x, y, z]  # Use global x, y, z for _p0 by default
@@ -335,27 +344,27 @@ def main_control_thread():
             v0 = _v0
             p1 = _p1
             v1 = _v1
-            curve_length = calculate_curve_length(p0, v0, p1, v1)
+            path_length = calculate_curve_length(p0, v0, p1, v1)
         
         # return True if the curve is finished
         def hermite_curve_run():
             global x, y, z
-            nonlocal t, p0, v0, p1, v1, curve_length
+            nonlocal t, p0, v0, p1, v1, path_length
             temp = hermite_curve(p0, v0, p1, v1, t)
             x = temp[0][0]
             y = temp[0][1]
             z = temp[0][2]
             
             if t < 1:
-                if curve_length == 0:
-                    curve_length = calculate_curve_length(p0, v0, p1, v1)
-                t = t +  PEN_SPEED / curve_length
+                if path_length == 0:
+                    path_length = calculate_curve_length(p0, v0, p1, v1)
+                t = t +  PEN_SPEED / path_length
                 if t >= 1:
                     t = 1
                 return False
             else:
                 t = 1
-                curve_length = 0
+                path_length = 0
                 return True
 
         def character_init(_character, _char_x, _char_y):
@@ -477,6 +486,121 @@ def main_control_thread():
                         (np.array(strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)]) - np.array(strokes[stroke_index][median_index - 1])).tolist(),
                     )
             return False
+        
+        
+        def move_straight(p0, p1, t):
+            return np.array(p0) + (np.array(p1) - np.array(p0)) * t
+        
+        def calculate_straight_length(p0, p1):
+            return np.linalg.norm(np.array(p1) - np.array(p0))
+        
+        def straight_line_init(_p0=None, _p1=[250, 0, 250]):
+            global x, y, z
+            nonlocal t, p0, p1, path_length
+            t = 0
+            if _p0 is None:
+                p0 = [x, y, z]
+            else:
+                p0 = _p0
+            p1 = _p1
+            path_length = calculate_straight_length(p0, p1)
+        
+        def straight_line_run():
+            global x, y, z
+            nonlocal t, p0, p1, path_length
+            temp = move_straight(p0, p1, t)
+            x = temp[0]
+            y = temp[1]
+            z = temp[2]
+            
+            if t < 1:
+                if path_length == 0:
+                    path_length = calculate_straight_length(p0, p1)
+                t = t +  STRAIGHT_PEN_SPEED / path_length
+                if t >= 1:
+                    t = 1
+                return False
+            else:
+                t = 1
+                path_length = 0
+                return True
+            
+        def character_straight_init(_character, _char_x, _char_y):
+            nonlocal strokes, stroke_index, median_index, graphics_data, delay, straight_line_state
+            strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
+            if strokes is None:
+                print(f"Character '{_character}' not found in graphics data.")
+                return False
+
+            stroke_index = 0
+            median_index = 0
+            if z < paper_height + 50:
+                straight_line_init(
+                    [x, y, z],
+                    [x, y, paper_height + 50]
+                )
+                straight_line_state = 'lift up'
+            else:
+                straight_line_init(
+                    [x, y, z],
+                    [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height + 50]
+                )
+                straight_line_state = 'moving'
+
+            delay = STRAIGHT_DELAY
+            return True
+        
+        # return True if the character is finished
+        def character_straight_run():
+            nonlocal strokes, stroke_index, median_index, delay, straight_line_state
+            if straight_line_run():
+                if delay > 0:
+                    delay -= 1
+                    return False
+                if straight_line_state == 'lift up':
+                    straight_line_state = 'moving'
+                    straight_line_init(
+                        [x, y, z],
+                        [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height + 50]
+                    )
+                    delay = STRAIGHT_DELAY
+                    return False
+                elif straight_line_state == 'moving':
+                    straight_line_state = 'put down'
+                    straight_line_init(
+                        [x, y, z],
+                        [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height]
+                    )
+                    delay = STRAIGHT_DELAY
+                    return False
+                elif straight_line_state == 'put down':
+                    straight_line_state = 'writing'
+
+                median_index += 1
+                if median_index >= len(strokes[stroke_index]):
+                    median_index = 0
+                    stroke_index += 1
+                    if stroke_index >= len(strokes):
+                        # if finish writing this character:
+                        return True
+                    else:
+                        # lift up and go to next stroke
+                        straight_line_init(
+                            [x, y, z],
+                            [x, y, paper_height + 50]
+                        )
+                        straight_line_state = 'lift up'
+                        delay = STRAIGHT_DELAY
+                else:
+                    # go to next point in the stroke
+                    straight_line_init(
+                        [strokes[stroke_index][median_index - 1][0], strokes[stroke_index][median_index - 1][1], paper_height],
+                        [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height]
+                    )
+                    straight_line_state = 'writing'
+                    if median_index == len(strokes[stroke_index]) - 1:
+                        delay = STRAIGHT_DELAY
+            return False
 
         while True:
             if end_program:
@@ -490,6 +614,13 @@ def main_control_thread():
                     hermite_curve_init()
 
                 if hermite_curve_run(): # if the curve is finished
+                    update_mode("manual")
+            elif mode == "straight_line_test":
+                if mode_init_do_once:
+                    mode_init_do_once = False
+                    straight_line_init()
+
+                if straight_line_run(): # if the straight line is finished
                     update_mode("manual")
             elif mode == "character_test":
                 if mode_init_do_once:
@@ -522,6 +653,23 @@ def main_control_thread():
 
                 if character_3d_run(): # if the character is finished
                     update_mode("manual")
+                    time.sleep(0.02)
+                    continue
+            elif mode == 'character_straight_test':
+                if mode_init_do_once:
+                    mode_init_do_once = False
+                    character = characters[0]
+                    if not character_straight_init(character, char_x, char_y):
+                        update_mode("manual")
+                        time.sleep(0.02)
+                        continue
+
+                if character_straight_run(): # if the character is finished
+                    mode = "straight_line_test"
+                    straight_line_init(
+                        [x, y, z],
+                        [x, y, paper_height + 50]
+                    )
                     time.sleep(0.02)
                     continue
             elif mode == "words_test":
@@ -589,6 +737,40 @@ def main_control_thread():
                         update_mode("manual")
                         time.sleep(0.02)
                         continue
+            elif mode == "words_straight_test":
+                if mode_init_do_once:
+                    mode_init_do_once = False
+                    character_index = 0
+                    character = characters[character_index]
+
+                    char_x = 250
+                    char_y = 50 
+
+                    if not character_straight_init(character, char_x, char_y):
+                        update_mode("manual")
+                        time.sleep(0.02)
+                        continue
+
+                if character_straight_run(): # if the character is finished
+                    character_index += 1 # go to next character
+                    if character_index >= len(characters):
+                        mode = "straight_line_test"
+                        straight_line_init(
+                            [x, y, z],
+                            [x, y, paper_height + 50]
+                        )
+                        time.sleep(0.02)
+                        continue
+                    
+                    character = characters[character_index]
+                    char_x = 250
+                    char_y -= 80
+
+                    if not character_straight_init(character, char_x, char_y):
+                        update_mode("manual")
+                        time.sleep(0.02)
+                        continue
+
             elif mode == "paper_height_calibration":
                 if mode_init_do_once:
                     mode_init_do_once = False
