@@ -249,6 +249,7 @@ def main_control_thread():
         delay = 0
         DELAY = 20
         STRAIGHT_DELAY = 50
+        LIFT_UP_HEIGHT = 50
 
         # Function to create a binary array from SVG stroke
         def create_binary_array(stroke):
@@ -463,7 +464,7 @@ def main_control_thread():
                         hermite_curve_init(
                             strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1],
                             this_v0.tolist(),
-                            [this_p1[0], this_p1[1], paper_height + 50],
+                            [this_p1[0], this_p1[1], paper_height + LIFT_UP_HEIGHT],
                             [0, 0, PEN_LIFT_VELOCITY]
                         )
                     else:
@@ -534,16 +535,16 @@ def main_control_thread():
 
             stroke_index = 0
             median_index = 0
-            if z < paper_height + 50:
+            if z < paper_height + LIFT_UP_HEIGHT:
                 straight_line_init(
                     [x, y, z],
-                    [x, y, paper_height + 50]
+                    [x, y, paper_height + LIFT_UP_HEIGHT]
                 )
                 straight_line_state = 'lift up'
             else:
                 straight_line_init(
                     [x, y, z],
-                    [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height + 50]
+                    [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height + LIFT_UP_HEIGHT]
                 )
                 straight_line_state = 'moving'
 
@@ -561,7 +562,7 @@ def main_control_thread():
                     straight_line_state = 'moving'
                     straight_line_init(
                         [x, y, z],
-                        [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height + 50]
+                        [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height + LIFT_UP_HEIGHT]
                     )
                     delay = STRAIGHT_DELAY
                     return False
@@ -587,7 +588,7 @@ def main_control_thread():
                         # lift up and go to next stroke
                         straight_line_init(
                             [x, y, z],
-                            [x, y, paper_height + 50]
+                            [x, y, paper_height + LIFT_UP_HEIGHT]
                         )
                         straight_line_state = 'lift up'
                         delay = STRAIGHT_DELAY
@@ -637,7 +638,7 @@ def main_control_thread():
                     hermite_curve_init(
                         [x, y, z],
                         [0, 0, 250],
-                        [x, y, paper_height + 50],
+                        [x, y, paper_height + LIFT_UP_HEIGHT],
                         [0, 0, 0]
                     )
                     time.sleep(0.02)
@@ -668,7 +669,7 @@ def main_control_thread():
                     mode = "straight_line_test"
                     straight_line_init(
                         [x, y, z],
-                        [x, y, paper_height + 50]
+                        [x, y, paper_height + LIFT_UP_HEIGHT]
                     )
                     time.sleep(0.02)
                     continue
@@ -694,7 +695,7 @@ def main_control_thread():
                         hermite_curve_init(
                             [x, y, z],
                             [0, 0, 250],
-                            [x, y, paper_height + 50],
+                            [x, y, paper_height + LIFT_UP_HEIGHT],
                             [0, 0, 0]
                         )
                         time.sleep(0.02)
@@ -757,7 +758,7 @@ def main_control_thread():
                         mode = "straight_line_test"
                         straight_line_init(
                             [x, y, z],
-                            [x, y, paper_height + 50]
+                            [x, y, paper_height + LIFT_UP_HEIGHT]
                         )
                         time.sleep(0.02)
                         continue
