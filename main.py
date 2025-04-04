@@ -30,6 +30,7 @@ if not os.path.exists('image'):
 
 take_picture = False  # Global flag to signal taking a picture
 
+clear_trajectory_flag = False  # Global flag to clear the trajectory list
 reboot_output_json_flag = False  # Global flag to signal rebooting the output JSON thread
 reboot_camera_feed_flag = False  # Global flag to signal rebooting the camera feed thread
 
@@ -147,6 +148,11 @@ def keyboard_input():
                 end_program = True
                 # root.after(0, root.quit)
                 break
+
+            # Handle "Delete" key to clear the trajectory
+            if keyboard.is_pressed('delete'):
+                global clear_trajectory_flag
+                clear_trajectory_flag = True  # Signal to clear the trajectory list
 
             if keyboard.is_pressed('f1'):
                 global reboot_output_json_flag
@@ -1109,6 +1115,11 @@ def create_ui():
         trajectory = []
 
         def update(frame):
+            global clear_trajectory_flag
+            if clear_trajectory_flag:
+                # Clear the trajectory if flag is set
+                trajectory.clear()
+                clear_trajectory_flag = False
             trajectory.append((x, y, z))
             xs, ys, zs = zip(*trajectory)
             line.set_data(xs, ys)
