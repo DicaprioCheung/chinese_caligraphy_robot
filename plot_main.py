@@ -349,7 +349,7 @@ def main_control_thread():
                     is_on_paper = True
             return False
         
-        def character_3d_init(_character, _char_x, _char_y):
+        def character_3d_init(_character, _char_x, _char_y, _temp_p0=None, _temp_v0=None):
             nonlocal strokes, stroke_index, median_index, graphics_data, delay
             global is_on_paper
             strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
@@ -361,8 +361,8 @@ def main_control_thread():
             median_index = 0
 
             hermite_curve_init(
-                [x, y, z],
-                [0, 0, 0],
+                [x, y, z] if _temp_p0 is None else _temp_p0,  # Use provided temp p0 if available
+                [0, 0, PEN_LIFT_VELOCITY] if _temp_v0 is None else _temp_v0,  # Use provided temp v0 if available
                 strokes[stroke_index][median_index],
                 [0, 0, -PEN_LIFT_VELOCITY]
             )
@@ -377,12 +377,8 @@ def main_control_thread():
             if hermite_curve_run():
                 if delay > 0:
                     delay -= 1
-                    return False
+                    return False, None, None
                 
-                if stroke_index >= len(strokes):
-                    # after finish the last lift up
-                    is_on_paper = False
-                    return True
                 median_index += 1
                 if median_index >= len(strokes[stroke_index]):
                     median_index = 0
@@ -393,14 +389,10 @@ def main_control_thread():
                         normalized_last_v1 = last_v1 / np.linalg.norm(last_v1)
                         this_v0 = normalized_last_v1 * PEN_LIFT_VELOCITY
                         this_v0[2] = PEN_LIFT_VELOCITY
-                        this_p1 = np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1]) + normalized_last_v1 * 30
-                        hermite_curve_init(
-                            strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1],
-                            this_v0.tolist(),
-                            [this_p1[0], this_p1[1], paper_height + LIFT_UP_3D_HEIGHT],
-                            [0, 0, 0]
-                        )
+                        
                         is_on_paper = False
+                        
+                        return True, strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1], this_v0
                     else:
                         # lift up and go to next stroke
                         last_v1 = np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1]) - np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2])
@@ -433,7 +425,7 @@ def main_control_thread():
                         this_v1.tolist()   # Tangent at the end point
                     )
                     is_on_paper = True
-            return False
+            return False, None, None
         
         
         def move_straight(p0, p1, t):
@@ -594,7 +586,7 @@ def main_control_thread():
                     hermite_curve_init(
                         [x, y, z],
                         [0, 0, 250],
-                        [x, y, paper_height + LIFT_UP_HEIGHT],
+                        [277.5104065, -13.75, 276.5822754],
                         [0, 0, 0]
                     )
                     continue
@@ -606,8 +598,16 @@ def main_control_thread():
                         update_mode("manual")
                         continue
 
-                if character_3d_run(): # if the character is finished
-                    update_mode("manual")
+                finished_char, temp_p0, temp_v0 = character_3d_run()
+                if finished_char: # if the character is finished
+                     # final lift up the pen from paper
+                    mode = "hermite_test"
+                    hermite_curve_init(
+                        [x, y, z],
+                        [0, 0, 250],
+                        [277.5104065, -13.75, 276.5822754],
+                        [0, 0, 0]
+                    )
                     continue
             elif mode == 'character_straight_test':
                 if mode_init_do_once:
@@ -645,7 +645,7 @@ def main_control_thread():
                         hermite_curve_init(
                             [x, y, z],
                             [0, 0, 250],
-                            [x, y, paper_height + LIFT_UP_HEIGHT],
+                            [277.5104065, -13.75, 276.5822754],
                             [0, 0, 0]
                         )
                         continue
@@ -670,17 +670,25 @@ def main_control_thread():
                         update_mode("manual")
                         continue
 
-                if character_3d_run(): # if the character is finished
+                finished_char, temp_p0, temp_v0 = character_3d_run()
+                if finished_char: # if the character is finished
                     character_index += 1 # go to next character
                     if character_index >= len(characters): # if finish writing all characters
-                        update_mode("manual")
+                        # final lift up the pen from paper
+                        mode = "hermite_test"
+                        hermite_curve_init(
+                            [x, y, z],
+                            [0, 0, 250],
+                            [277.5104065, -13.75, 276.5822754],
+                            [0, 0, 0]
+                        )
                         continue
                     
                     character = characters[character_index]
                     char_x = 250
                     char_y -= 90
                     
-                    if not character_init(character, char_x, char_y):
+                    if not character_3d_init(character, char_x, char_y, temp_p0, temp_v0):
                         update_mode("manual")
                         continue
             elif mode == "words_straight_test":
