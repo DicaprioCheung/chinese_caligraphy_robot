@@ -28,6 +28,7 @@ paper_height = 73
 PEN_LIFT_VELOCITY = 200
 PEN_SPEED = 1.0
 STRAIGHT_PEN_SPEED = 0.5
+is_on_paper = False  # Global variable to indicate whether the pen is on the paper
 
 def update_mode(new_mode):
     global mode, mode_init_do_once
@@ -123,7 +124,7 @@ def keyboard_input():
         end_program = True
 
 def main_control_thread():
-    global x, y, z, paper_height, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters
+    global x, y, z, paper_height, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters, is_on_paper
 
     try:
         p0 = [x, y, z]
@@ -152,6 +153,7 @@ def main_control_thread():
         DELAY = 20
         STRAIGHT_DELAY = 50
         LIFT_UP_HEIGHT = 50
+        LIFT_UP_3D_HEIGHT = 50
 
         # Function to create a binary array from SVG stroke
         def create_binary_array(stroke):
@@ -272,6 +274,7 @@ def main_control_thread():
 
         def character_init(_character, _char_x, _char_y):
             nonlocal strokes, stroke_index, median_index, graphics_data, delay
+            global is_on_paper
             strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
             if strokes is None:
                 print(f"Character '{_character}' not found in graphics data.")
@@ -286,12 +289,14 @@ def main_control_thread():
                 [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
                 [0, 0, -PEN_LIFT_VELOCITY]
             )
+            is_on_paper = False
             delay = DELAY
             return True
         
         # return True if the character is finished
         def character_run():
             nonlocal strokes, stroke_index, median_index, delay
+            global is_on_paper
             if hermite_curve_run():
                 if delay > 0:
                     delay -= 1
@@ -302,6 +307,7 @@ def main_control_thread():
                     stroke_index += 1
                     if stroke_index >= len(strokes):
                         # if finish writing this character:
+                        is_on_paper = False
                         return True
                     else:
                         # lift up and go to next stroke
@@ -311,6 +317,7 @@ def main_control_thread():
                             [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
                             [0, 0, -PEN_LIFT_VELOCITY]
                         )
+                        is_on_paper = False
                         delay = DELAY
                 else:
                     # go to next point in the stroke
@@ -339,10 +346,12 @@ def main_control_thread():
                         this_p1.tolist(),  # End point of the current segment
                         this_v1.tolist()   # Tangent at the end point
                     )
+                    is_on_paper = True
             return False
         
         def character_3d_init(_character, _char_x, _char_y):
             nonlocal strokes, stroke_index, median_index, graphics_data, delay
+            global is_on_paper
             strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
             if strokes is None:
                 print(f"Character '{_character}' not found in graphics data.")
@@ -353,16 +362,18 @@ def main_control_thread():
 
             hermite_curve_init(
                 [x, y, z],
-                [0, 0, PEN_LIFT_VELOCITY],
+                [0, 0, 0],
                 strokes[stroke_index][median_index],
                 [0, 0, -PEN_LIFT_VELOCITY]
             )
+            is_on_paper = False
             delay = DELAY
             return True
         
         # return True if the character is finished
         def character_3d_run():
             nonlocal strokes, stroke_index, median_index, delay
+            global is_on_paper
             if hermite_curve_run():
                 if delay > 0:
                     delay -= 1
@@ -370,6 +381,7 @@ def main_control_thread():
                 
                 if stroke_index >= len(strokes):
                     # after finish the last lift up
+                    is_on_paper = False
                     return True
                 median_index += 1
                 if median_index >= len(strokes[stroke_index]):
@@ -381,13 +393,14 @@ def main_control_thread():
                         normalized_last_v1 = last_v1 / np.linalg.norm(last_v1)
                         this_v0 = normalized_last_v1 * PEN_LIFT_VELOCITY
                         this_v0[2] = PEN_LIFT_VELOCITY
-                        this_p1 = np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1]) + normalized_last_v1 * 10
+                        this_p1 = np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1]) + normalized_last_v1 * 30
                         hermite_curve_init(
                             strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1],
                             this_v0.tolist(),
-                            [this_p1[0], this_p1[1], paper_height + LIFT_UP_HEIGHT],
-                            [0, 0, PEN_LIFT_VELOCITY]
+                            [this_p1[0], this_p1[1], paper_height + LIFT_UP_3D_HEIGHT],
+                            [0, 0, 0]
                         )
+                        is_on_paper = False
                     else:
                         # lift up and go to next stroke
                         last_v1 = np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1]) - np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2])
@@ -398,6 +411,7 @@ def main_control_thread():
                             strokes[stroke_index][median_index],
                             [0, 0, -PEN_LIFT_VELOCITY]
                         )
+                        is_on_paper = False
                         delay = DELAY
                 else:
                     # go to next point in the stroke
@@ -418,6 +432,7 @@ def main_control_thread():
                         this_p1.tolist(),  # End point of the current segment
                         this_v1.tolist()   # Tangent at the end point
                     )
+                    is_on_paper = True
             return False
         
         
@@ -460,6 +475,7 @@ def main_control_thread():
             
         def character_straight_init(_character, _char_x, _char_y):
             nonlocal strokes, stroke_index, median_index, graphics_data, delay, straight_line_state
+            global is_on_paper
             strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
             if strokes is None:
                 print(f"Character '{_character}' not found in graphics data.")
@@ -473,12 +489,14 @@ def main_control_thread():
                     [x, y, paper_height + LIFT_UP_HEIGHT]
                 )
                 straight_line_state = 'lift up'
+                is_on_paper = False
             else:
                 straight_line_init(
                     [x, y, z],
                     [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height + LIFT_UP_HEIGHT]
                 )
                 straight_line_state = 'moving'
+                is_on_paper = False
 
             delay = STRAIGHT_DELAY
             return True
@@ -486,6 +504,7 @@ def main_control_thread():
         # return True if the character is finished
         def character_straight_run():
             nonlocal strokes, stroke_index, median_index, delay, straight_line_state
+            global is_on_paper
             if straight_line_run():
                 if delay > 0:
                     delay -= 1
@@ -496,6 +515,7 @@ def main_control_thread():
                         [x, y, z],
                         [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height + LIFT_UP_HEIGHT]
                     )
+                    is_on_paper = False
                     delay = STRAIGHT_DELAY
                     return False
                 elif straight_line_state == 'moving':
@@ -504,10 +524,12 @@ def main_control_thread():
                         [x, y, z],
                         [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height]
                     )
+                    is_on_paper = False
                     delay = STRAIGHT_DELAY
                     return False
                 elif straight_line_state == 'put down':
                     straight_line_state = 'writing'
+                    is_on_paper = True
 
                 median_index += 1
                 if median_index >= len(strokes[stroke_index]):
@@ -515,6 +537,7 @@ def main_control_thread():
                     stroke_index += 1
                     if stroke_index >= len(strokes):
                         # if finish writing this character:
+                        is_on_paper = False
                         return True
                     else:
                         # lift up and go to next stroke
@@ -523,6 +546,7 @@ def main_control_thread():
                             [x, y, paper_height + LIFT_UP_HEIGHT]
                         )
                         straight_line_state = 'lift up'
+                        is_on_paper = False
                         delay = STRAIGHT_DELAY
                 else:
                     # go to next point in the stroke
@@ -531,6 +555,7 @@ def main_control_thread():
                         [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height]
                     )
                     straight_line_state = 'writing'
+                    is_on_paper = True
                     if median_index == len(strokes[stroke_index]) - 1:
                         delay = STRAIGHT_DELAY
             return False
@@ -688,7 +713,7 @@ def main_control_thread():
                     if not character_straight_init(character, char_x, char_y):
                         update_mode("manual")
                         continue
-            time.sleep(0.001)  # Sleep to prevent busy waiting and reduce CPU usage
+            time.sleep(0.01)  # Sleep to prevent busy waiting and reduce CPU usage
 
 
         print("Main control thread terminated.")
@@ -701,12 +726,11 @@ def main_control_thread():
 
 def plot_3d():
     """Plot the 3D graph and update it in real-time."""
-    global x, y, z, end_program
+    global x, y, z, end_program, is_on_paper
 
     fig = plt.figure()
     ax = fig.add_subplot(111, projection='3d')
-    line, = ax.plot([], [], [], 'b-', label='Trajectory')
-    point, = ax.plot([], [], [], 'ro', label='Current Point')
+    point, = ax.plot([], [], [], 'ro', label='Current Point')  # Current point
 
     ax.set_xlim(400, 0)
     ax.set_ylim(-200, 200)
@@ -716,28 +740,56 @@ def plot_3d():
     ax.set_zlabel('Z')
     ax.legend()
 
-    trajectory = []
+    trajectory = [[]]  # List of lists of points
+    colors = ['r']  # List of colors corresponding to each list of points
+    last_is_on_paper = is_on_paper  # Track the last state of is_on_paper
 
     def update(frame):
         if end_program:
             plt.close(fig)
-            return line, point
-        
+            return point
+
         global clear_trajectory_flag
         if clear_trajectory_flag:
-            # Clear the trajectory if the flag is set
+            # Clear the trajectory and colors if the flag is set
             trajectory.clear()
+            trajectory.append([])  # Start a new empty list of points
+            colors.clear()
+            colors.append('k')  # Default to black
             clear_trajectory_flag = False
 
-        trajectory.append((x, y, z))
-        xs, ys, zs = zip(*trajectory)
-        line.set_data(xs, ys)
-        line.set_3d_properties(zs)
+        # Check if is_on_paper has toggled
+        nonlocal last_is_on_paper
+        if is_on_paper != last_is_on_paper:
+            # Start a new list of points whenever is_on_paper toggles
+            trajectory.append([])
+            colors.append('k' if is_on_paper else 'r')
+            last_is_on_paper = is_on_paper
+
+        # Append the current position to the latest list of points
+        trajectory[-1].append((x, y, z))
+
+        # Clear the plot and redraw all segments
+        ax.cla()
+        ax.set_xlim(400, 0)
+        ax.set_ylim(-200, 200)
+        ax.set_zlim(-100, 300)
+        ax.set_xlabel('X')
+        ax.set_ylabel('Y')
+        ax.set_zlabel('Z')
+
+        for points, color in zip(trajectory, colors):
+            if len(points) > 1:
+                xs, ys, zs = zip(*points)
+                ax.plot(xs, ys, zs, color=color)
+
+        # Update the current point
         point.set_data([x], [y])
         point.set_3d_properties([z])
-        return line, point
 
-    ani = FuncAnimation(fig, update, interval=0.1, blit=True)
+        return point
+
+    ani = FuncAnimation(fig, update, interval=0.01, blit=False)
     plt.show()
 
 # Main program
