@@ -1,3 +1,39 @@
+## main.py
+
+most of the code is in main.py. other python code are for simple testing and graphs generating for my fyp report.
+
+main.py has 5 threads:
+- main thread: UI control (tkinter UI must be main thread)
+- main_control_thread: bezier curve control logic
+- output_json: send JSON signal to control robotic arm
+- keyboard_input: accepts keyboard input
+- update_camera_feed: handle web cam, CV, ML
+
+### main_control_thread
+main_control_thread runs in a non-blocking finite state machine(fsm) format. 
+- `mode`: the state of the fsm
+- `mode_init_do_once`: to handle variable initialization when we first enters a new state in fsm
+
+The main_control_thread directly output variables x, y, z, angle, claw, is_emergency to output_json thread to control the robotic arm.
+
+### mode
+- "manual": manual control mode
+- "hermite_test"/'Hermite': run a single Hermite curve
+- "character_3d_test"/'Character 3D': run 3D Hermite spline (with largest fitting circle) to write 1 single character
+- "word_3d_test"/'Fai Chun 3D': run 3D Hermite spline (with largest fitting circle) to write 4 characters
+
+The modes below are only for comparison and not that useful:
+- "character_test"/'Character': run 2D Hermite spline (with fixed z coordinate) to write 1 single character
+- "word_test"/'Fai Chun': run 2D Hermite spline (with fixed z coordinate) to write 4 characters
+
+- "straight_line_test"/'straight'(todo): run 3D Straight line to replace hermite_test
+- "character_straight_test"/'Character Straight'(todo): run 2D Straight line (with fixed z coordinate) to write 1 single character
+- "words_straight_test"/'Fai Chun Straight'(todo): run 2D Straight line (with fixed z coordinate) to write 4 characters
+
+## 我 with the red circles
+You can generate `我` with the red circles with `test_graphics.py`
+
+## graphics.txt makemeahanzi dataset
 graphics.txt keys:
 character: The Unicode character for this glyph. Required.
 
