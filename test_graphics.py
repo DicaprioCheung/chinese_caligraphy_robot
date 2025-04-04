@@ -95,5 +95,6 @@ def main(character):
 # Example usage
 # main('⺀')  # Replace with the desired character
 # main('利')
-main('大')
+# main('大')
+main('我')
 # main('鎏')
