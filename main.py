@@ -412,11 +412,30 @@ def main_control_thread():
                         delay = DELAY
                 else:
                     # go to next point in the stroke
+                    prev_p0 = np.array(strokes[stroke_index][max(median_index - 2, 0)])
+                    this_p0 = np.array(strokes[stroke_index][median_index - 1])
+                    this_p1 = np.array(strokes[stroke_index][median_index]) 
+                    next_p1 = np.array(strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)]) 
+
+                    prev_p0[2] = paper_height
+                    this_p0[2] = paper_height
+                    this_p1[2] = paper_height
+                    next_p1[2] = paper_height
+
+                    v0_magnitude = min(np.linalg.norm(this_p1 - this_p0), np.linalg.norm(this_p0 - prev_p0)) / np.linalg.norm(this_p1 - prev_p0)
+                    this_v0 = (this_p1 - prev_p0) * v0_magnitude
+
+                    v1_magnitude = min(np.linalg.norm(next_p1 - this_p1), np.linalg.norm(this_p1 - this_p0)) / np.linalg.norm(next_p1 - this_p0)
+                    this_v1 = (next_p1 - this_p1) * v1_magnitude
+
+                    this_v0[2] = 0
+                    this_v1[2] = 0
+                    
                     hermite_curve_init(
-                        [strokes[stroke_index][median_index - 1][0], strokes[stroke_index][median_index - 1][1], paper_height],
-                        [strokes[stroke_index][median_index][0] - strokes[stroke_index][max(median_index - 2, 0)][0], strokes[stroke_index][median_index][1] - strokes[stroke_index][max(median_index - 2, 0)][1], 0],
-                        [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height],
-                        [strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][0] - strokes[stroke_index][median_index - 1][0], strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)][1] - strokes[stroke_index][median_index - 1][1], 0]
+                        this_p0.tolist(),  # Start point of the current segment
+                        this_v0.tolist(),  # Tangent at the start point
+                        this_p1.tolist(),  # End point of the current segment
+                        this_v1.tolist()   # Tangent at the end point
                     )
             return False
         
@@ -480,11 +499,22 @@ def main_control_thread():
                         delay = DELAY
                 else:
                     # go to next point in the stroke
+                    prev_p0 = np.array(strokes[stroke_index][max(median_index - 2, 0)])
+                    this_p0 = np.array(strokes[stroke_index][median_index - 1])
+                    this_p1 = np.array(strokes[stroke_index][median_index]) 
+                    next_p1 = np.array(strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)]) 
+
+                    v0_magnitude = min(np.linalg.norm(this_p1 - this_p0), np.linalg.norm(this_p0 - prev_p0)) / np.linalg.norm(this_p1 - prev_p0)
+                    this_v0 = (this_p1 - prev_p0) * v0_magnitude
+
+                    v1_magnitude = min(np.linalg.norm(next_p1 - this_p1), np.linalg.norm(this_p1 - this_p0)) / np.linalg.norm(next_p1 - this_p0)
+                    this_v1 = (next_p1 - this_p1) * v1_magnitude
+
                     hermite_curve_init(
-                        strokes[stroke_index][median_index - 1],
-                        (np.array(strokes[stroke_index][median_index]) - np.array(strokes[stroke_index][max(median_index - 2, 0)])).tolist(),
-                        strokes[stroke_index][median_index],
-                        (np.array(strokes[stroke_index][min(median_index + 1, len(strokes[stroke_index]) - 1)]) - np.array(strokes[stroke_index][median_index - 1])).tolist(),
+                        this_p0.tolist(),  # Start point of the current segment
+                        this_v0.tolist(),  # Tangent at the start point
+                        this_p1.tolist(),  # End point of the current segment
+                        this_v1.tolist()   # Tangent at the end point
                     )
             return False
         
@@ -703,7 +733,7 @@ def main_control_thread():
                     
                     character = characters[character_index]
                     char_x = 250
-                    char_y -= 80
+                    char_y -= 90
                     
                     if not character_init(character, char_x, char_y):
                         update_mode("manual")
@@ -732,7 +762,7 @@ def main_control_thread():
                     
                     character = characters[character_index]
                     char_x = 250
-                    char_y -= 80
+                    char_y -= 90
                     
                     if not character_init(character, char_x, char_y):
                         update_mode("manual")
@@ -765,7 +795,7 @@ def main_control_thread():
                     
                     character = characters[character_index]
                     char_x = 250
-                    char_y -= 80
+                    char_y -= 90
 
                     if not character_straight_init(character, char_x, char_y):
                         update_mode("manual")
@@ -917,9 +947,9 @@ def create_ui():
     ax = fig.add_subplot(111, projection='3d')
     line, = ax.plot([], [], [], 'b-', label='Hermite Curve')
     point, = ax.plot([], [], [], 'ro')  # Current point
-    ax.set_xlim(300, -300)
-    ax.set_ylim(-300, 300)
-    ax.set_zlim(-100, 500)
+    ax.set_xlim(400, 0)
+    ax.set_ylim(-200, 200)
+    ax.set_zlim(-100, 300)
     ax.set_xlabel('X')
     ax.set_ylabel('Y')
     ax.set_zlabel('Z')
