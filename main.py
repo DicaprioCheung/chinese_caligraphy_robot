@@ -1043,7 +1043,7 @@ def create_ui():
     characters_label.grid(row=0, column=0, columnspan=5, sticky="w")
 
     # Set the fai chun font size
-    fai_chun_font = tkFont.Font(family="TkDefaultFont", size=48)  # Adjust size as needed
+    fai_chun_font = tkFont.Font(family="KaiTi", size=48)  # Adjust size as needed
 
     # Update the buttons here with appropriate width and height
     tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
