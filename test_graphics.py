@@ -19,7 +19,7 @@ def create_binary_array(stroke):
     path = svgpathtools.parse_path(stroke)
     for segment in path:
         # Sample points along the segment
-        for t in np.linspace(0, 1, num=100):
+        for t in np.linspace(0, 1, num=1000):
             point = segment.point(t)
             x = (1024 - np.clip(point.real, 0, 1024)).astype(int)
             y = (np.clip(point.imag, -124, 900) + 124).astype(int)
@@ -44,7 +44,7 @@ def largest_fitting_circle(binary_array, points):
     return largest_circles
 
 # Main function
-def main(character):
+def main(character, plot_strokes=False, show_largest_circle = True):
     data = load_character_data('graphics.txt', character)
     if not data:
         print("Character not found.")
@@ -55,9 +55,10 @@ def main(character):
 
     # Initialize a cumulative binary array
     cumulative_binary_array = np.zeros((1024, 1024), dtype=np.uint8)
+    cumulative_circles = []  # To store the largest circles for each stroke, if needed for further processing
     
     # Set up the plot
-    plt.figure(figsize=(10, 10))
+    # plt.figure(figsize=(10, 10))
     
     for i, stroke in enumerate(strokes):
         binary_array = create_binary_array(stroke)
@@ -74,27 +75,54 @@ def main(character):
         largest_circles = largest_fitting_circle(binary_array, median_points)
         print(largest_circles)
 
-        # Plot the binary array
-        # plt.imshow(binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
+        # Store the largest circles for cumulative plotting if needed
+        cumulative_circles.append(largest_circles)
         
-        # Draw circles for the largest fitting circles
+        if plot_strokes:
+            # Draw circles for the largest fitting circles
+            for (point, radius) in largest_circles:
+                if radius > 0:  # Ensure radius is valid to avoid divide by zero
+                    if show_largest_circle:
+                        circle = plt.Circle((point[0], point[1]), radius, color='red', fill=False)
+                    else:
+                        circle = plt.Circle((point[0], point[1]), 5, color='red', fill=True)
+                    plt.gca().add_artist(circle)
+
+            plt.imshow(binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
+            plt.xlim(1024, 0)
+            plt.ylim(0, 1024)
+            plt.gca().set_aspect('equal', adjustable='box')
+            if show_largest_circle:
+                plt.title(f'Largest Fitting Circles - Stroke {i + 1}')
+            else:
+                plt.title(f'graphic.txt data - Stroke {i + 1}')
+            plt.show()
+
+    for largest_circles in cumulative_circles:
         for (point, radius) in largest_circles:
             if radius > 0:  # Ensure radius is valid to avoid divide by zero
-                circle = plt.Circle((point[0], point[1]), radius, color='red', fill=False)
+                if show_largest_circle:
+                    circle = plt.Circle((point[0], point[1]), radius, color='red', fill=False)
+                else:
+                    circle = plt.Circle((point[0], point[1]), 5, color='red', fill=True)
                 plt.gca().add_artist(circle)
-    
+        
     # Plot the cumulative binary array
     plt.imshow(cumulative_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
     
     plt.xlim(1024, 0) # Invert x-axis for proper orientation
     plt.ylim(0, 1024)  
     plt.gca().set_aspect('equal', adjustable='box')
-    plt.title(f'Largest Fitting Circles for {character}')
+    if show_largest_circle:    
+        plt.title('Largest Fitting Circles')
+    else:
+        plt.title('graphic.txt data')
     plt.show()
 
 # Example usage
 # main('⺀')  # Replace with the desired character
 # main('利')
-# main('大')
-main('我')
+main('大', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
+# main('我')
 # main('鎏')
+# main('一')
