@@ -388,7 +388,7 @@ def main_control_thread():
                         last_v1 = np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1]) - np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 2])
                         normalized_last_v1 = last_v1 / np.linalg.norm(last_v1)
                         this_v0 = normalized_last_v1 * PEN_LIFT_VELOCITY
-                        this_v0[2] = PEN_LIFT_VELOCITY
+                        # this_v0[2] = PEN_LIFT_VELOCITY
                         
                         is_on_paper = False
                         
@@ -763,7 +763,10 @@ def plot_3d():
             trajectory.clear()
             trajectory.append([])  # Start a new empty list of points
             colors.clear()
-            colors.append('k')  # Default to black
+            if is_on_paper:
+                colors.append('k')
+            else:
+                colors.append('r')
             clear_trajectory_flag = False
 
         # Check if is_on_paper has toggled

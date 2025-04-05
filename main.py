@@ -485,7 +485,7 @@ def main_control_thread():
                         last_v1 = np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1]) - np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 2])
                         normalized_last_v1 = last_v1 / np.linalg.norm(last_v1)
                         this_v0 = normalized_last_v1 * PEN_LIFT_VELOCITY
-                        this_v0[2] = PEN_LIFT_VELOCITY
+                        # this_v0[2] = PEN_LIFT_VELOCITY
                         
                         return True, strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1], this_v0
                     else:
