@@ -83,7 +83,7 @@ checkpoint = ModelCheckpoint(
 )
 
 # Train the model with the checkpoint callback
-history = model.fit(train_generator, validation_data=valid_generator, epochs=170, callbacks=[checkpoint])
+history = model.fit(train_generator, validation_data=valid_generator, epochs=500, callbacks=[checkpoint])
 
 # Save the final model
 model.save(model_path)
