@@ -10,6 +10,7 @@ from scipy.ndimage import distance_transform_edt
 import svgpathtools
 
 clear_trajectory_flag = False  # Global flag to clear the trajectory list
+stop_updating_plot_flag = False  # Global flag to stop updating the plot in the animation
 
 end_program = False
 is_emergency = False
@@ -27,7 +28,7 @@ claw = 250
 paper_height = 73
 PEN_LIFT_VELOCITY = 200
 PEN_SPEED = 1.0
-STRAIGHT_PEN_SPEED = 0.5
+STRAIGHT_PEN_SPEED = 1.0
 is_on_paper = False  # Global variable to indicate whether the pen is on the paper
 
 def update_mode(new_mode):
@@ -60,6 +61,10 @@ def keyboard_input():
             if keyboard.is_pressed('delete'):
                 global clear_trajectory_flag
                 clear_trajectory_flag = True  # Signal to clear the trajectory list
+
+            if keyboard.is_pressed('f12'):
+                global stop_updating_plot_flag
+                stop_updating_plot_flag = True
 
 
             if keyboard.is_pressed('1'):
@@ -150,8 +155,8 @@ def main_control_thread():
 
         path_length = 0
         delay = 0
-        DELAY = 20
-        STRAIGHT_DELAY = 50
+        DELAY = 1
+        STRAIGHT_DELAY = 1
         LIFT_UP_HEIGHT = 50
         LIFT_UP_3D_HEIGHT = 50
 
@@ -755,6 +760,10 @@ def plot_3d():
     def update(frame):
         if end_program:
             plt.close(fig)
+            return point
+        
+        global stop_updating_plot_flag
+        if stop_updating_plot_flag:
             return point
 
         global clear_trajectory_flag

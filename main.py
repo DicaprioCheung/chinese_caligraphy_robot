@@ -58,7 +58,7 @@ claw = 250
 paper_height = 73
 PEN_LIFT_VELOCITY = 200
 PEN_SPEED = 1.0
-STRAIGHT_PEN_SPEED = 0.5
+STRAIGHT_PEN_SPEED = 1.0
 
 graphics_data = None
 with open('graphics.txt', 'r', encoding='utf-8') as file:
@@ -286,7 +286,7 @@ def main_control_thread():
         path_length = 0
         delay = 0
         DELAY = 20
-        STRAIGHT_DELAY = 50
+        STRAIGHT_DELAY = 20
         LIFT_UP_HEIGHT = 50
 
         def find_strokes(character, char_x, char_y, size=100):
@@ -525,6 +525,7 @@ def main_control_thread():
         
         
         def move_straight(p0, p1, t):
+            t = np.array(t).reshape(-1, 1)  # Ensure t is a numpy array and reshape to (n, 1)
             return np.array(p0) + (np.array(p1) - np.array(p0)) * t
         
         def calculate_straight_length(p0, p1):
@@ -634,8 +635,8 @@ def main_control_thread():
                         [strokes[stroke_index][median_index][0], strokes[stroke_index][median_index][1], paper_height]
                     )
                     straight_line_state = 'writing'
-                    if median_index == len(strokes[stroke_index]) - 1:
-                        delay = STRAIGHT_DELAY
+                    # if median_index == len(strokes[stroke_index]) - 1:
+                    delay = STRAIGHT_DELAY
             return False
 
         while True:

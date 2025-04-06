@@ -33,6 +33,10 @@ def hermite_curve(p0, v0, p1, v1, t):
     curve = h00 * p0 + h10 * v0 + h01 * p1 + h11 * v1
     return curve
 
+def move_straight(p0, p1, t):
+    t = np.array(t).reshape(-1, 1)  # Ensure t is a numpy array and reshape to (n, 1)
+    return np.array(p0) + (np.array(p1) - np.array(p0)) * t
+
 def plot_strokes(strokes):
     """Plot the strokes on a 2D graph using Hermite curves."""
     hues = np.linspace(0, 0.83, len(strokes))  # HSV hue values from red (0) to purple (0.83)
@@ -68,7 +72,8 @@ def plot_strokes(strokes):
 
                 # Generate Hermite curve points
                 t = np.linspace(0, 1, 100)
-                curve_points = hermite_curve(p0, v0, p1, v1, t)
+                # curve_points = hermite_curve(p0, v0, p1, v1, t)
+                curve_points = move_straight(p0, p1, t)
                 plt.plot(curve_points[:, 0], curve_points[:, 1], color=color)
         else:
             # If fewer than 2 points, just plot them directly
@@ -77,7 +82,8 @@ def plot_strokes(strokes):
 
     plt.xlabel('X')
     plt.ylabel('Y')
-    plt.title(f'Character Strokes as Hermite Splines at k = {K}')
+    # plt.title(f'Character Strokes as Hermite Splines at k = {K}')
+    plt.title(f'Character Strokes as Straight Lines')
     plt.show()
 
 def main():
