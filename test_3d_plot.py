@@ -11,7 +11,7 @@ import serial.tools.list_ports
 end_program = False
 is_emergency = False
 
-mode = "manual"
+mode = "Manual Control"
 
 x = 277.5104065
 y = -13.75
@@ -114,14 +114,14 @@ def keyboard_input():
             break
 
         if keyboard.is_pressed('1'):
-            mode = "manual"
+            mode = "Manual Control"
         if keyboard.is_pressed('2'):
-            if mode != "hermite_test":
+            if mode != "Hermite Curve back to start":
                 t = 0
                 p0 = [x, y, z]
-            mode = "hermite_test"
+            mode = "Hermite Curve back to start"
         
-        if mode == "manual":
+        if mode == "Manual Control":
             if keyboard.is_pressed('w'):
                 x += 1
             if keyboard.is_pressed('s'):
@@ -142,7 +142,7 @@ def keyboard_input():
                 claw += 0.1
             if keyboard.is_pressed('h'):
                 claw -= 0.1
-        elif mode == "hermite_test":
+        elif mode == "Hermite Curve back to start":
             temp = hermite_curve(p0, v0, p1, v1, t)
             x = temp[0][0]
             y = temp[0][1]

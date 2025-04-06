@@ -15,7 +15,7 @@ stop_updating_plot_flag = False  # Global flag to stop updating the plot in the 
 end_program = False
 is_emergency = False
 
-mode = "manual"
+mode = "Manual Control"
 mode_init_do_once = False
 characters = '大吉大利' # '出入平安' '恭喜發財' '大吉大利' '萬事如意' '心想事成' '步步高升' '財源廣進' '福如東海' '壽比南山' '年年有餘' '笑口常開' '吉祥如意' '龍馬精神' '青春常駐' '福壽雙全' '福星高照' '福祿雙全' '福祿壽喜' '福祿壽星' '福祿壽禧'
 
@@ -37,7 +37,7 @@ def update_mode(new_mode):
     mode_init_do_once = True
 
 def update_characters(new_characters):
-    if mode == "character_test" or mode == "words_test": 
+    if mode == "2D Spline write Character" or mode == "2D Spline write Fai Chun": 
         return
     global characters
     characters = new_characters
@@ -48,7 +48,7 @@ def keyboard_input():
         while True:
             if keyboard.is_pressed(' '):
                 is_emergency = True
-                update_mode("manual")
+                update_mode("Manual Control")
             if keyboard.is_pressed('\b'):
                 is_emergency = False
 
@@ -68,55 +68,55 @@ def keyboard_input():
 
 
             if keyboard.is_pressed('1'):
-                update_mode("manual")
+                update_mode("Manual Control")
             if keyboard.is_pressed('2'):
-                update_mode("hermite_test")
+                update_mode("Hermite Curve back to start")
             if keyboard.is_pressed('3'):
-                update_mode("character_test")
+                update_mode("2D Spline write Character")
             if keyboard.is_pressed('4'):
-                update_mode("words_test")
+                update_mode("2D Spline write Fai Chun")
             
             if keyboard.is_pressed('6'):
-                update_mode("character_3d_test")
+                update_mode("3D Spline write Character")
             if keyboard.is_pressed('7'):
-                update_mode("words_3d_test")
+                update_mode("3D Spline write Fai Chun")
             if keyboard.is_pressed('8'):
-                update_mode("straight_line_test")
+                update_mode("Straight Line back to start")
             if keyboard.is_pressed('9'):
-                update_mode("character_straight_test")
+                update_mode("Straight Line write Character")
             if keyboard.is_pressed('0'):
-                update_mode("words_straight_test")
+                update_mode("Straight Line write Fai Chun")
 
             
             if keyboard.is_pressed('w'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 x += 1
             if keyboard.is_pressed('s'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 x -= 1
             if keyboard.is_pressed('a'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 y += 1
             if keyboard.is_pressed('d'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 y -= 1
             if keyboard.is_pressed('r'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 z += 1
             if keyboard.is_pressed('f'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 z -= 1
             if keyboard.is_pressed('t'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 angle += 0.3
             if keyboard.is_pressed('g'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 angle -= 0.3
             if keyboard.is_pressed('y'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 claw += 0.5
             if keyboard.is_pressed('h'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 claw -= 0.5
 
             time.sleep(0.02)
@@ -561,33 +561,33 @@ def main_control_thread():
             if end_program:
                 break
             
-            if mode == "manual":
+            if mode == "Manual Control":
                 mode_init_do_once = False
-            elif mode == "hermite_test":
+            elif mode == "Hermite Curve back to start":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     hermite_curve_init()
 
                 if hermite_curve_run(): # if the curve is finished
-                    update_mode("manual")
-            elif mode == "straight_line_test":
+                    update_mode("Manual Control")
+            elif mode == "Straight Line back to start":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     straight_line_init()
 
                 if straight_line_run(): # if the straight line is finished
-                    update_mode("manual")
-            elif mode == "character_test":
+                    update_mode("Manual Control")
+            elif mode == "2D Spline write Character":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     character = characters[0]
                     if not character_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         continue
 
                 if character_run(): # if the character is finished
                     # final lift up the pen from paper
-                    mode = "hermite_test"
+                    mode = "Hermite Curve back to start"
                     hermite_curve_init(
                         [x, y, z],
                         [0, 0, 250],
@@ -595,18 +595,18 @@ def main_control_thread():
                         [0, 0, 0]
                     )
                     continue
-            elif mode == "character_3d_test":
+            elif mode == "3D Spline write Character":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     character = characters[0]
                     if not character_3d_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         continue
 
                 finished_char, temp_p0, temp_v0 = character_3d_run()
                 if finished_char: # if the character is finished
                      # final lift up the pen from paper
-                    mode = "hermite_test"
+                    mode = "Hermite Curve back to start"
                     hermite_curve_init(
                         [x, y, z],
                         [0, 0, 250],
@@ -619,17 +619,17 @@ def main_control_thread():
                     mode_init_do_once = False
                     character = characters[0]
                     if not character_straight_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         continue
 
                 if character_straight_run(): # if the character is finished
-                    mode = "straight_line_test"
+                    mode = "Straight Line back to start"
                     straight_line_init(
                         [x, y, z],
                         [x, y, paper_height + LIFT_UP_HEIGHT]
                     )
                     continue
-            elif mode == "words_test":
+            elif mode == "2D Spline write Fai Chun":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     character_index = 0
@@ -639,14 +639,14 @@ def main_control_thread():
                     char_y = 50 
 
                     if not character_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         continue
 
                 if character_run(): # if the character is finished
                     character_index += 1 # go to next character
                     if character_index >= len(characters): # if finish writing all characters
                         # final lift up the pen from paper
-                        mode = "hermite_test"
+                        mode = "Hermite Curve back to start"
                         hermite_curve_init(
                             [x, y, z],
                             [0, 0, 250],
@@ -660,9 +660,9 @@ def main_control_thread():
                     char_y -= 90
                     
                     if not character_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         continue
-            elif mode == "words_3d_test":
+            elif mode == "3D Spline write Fai Chun":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     character_index = 0
@@ -672,7 +672,7 @@ def main_control_thread():
                     char_y = 50 
 
                     if not character_3d_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         continue
 
                 finished_char, temp_p0, temp_v0 = character_3d_run()
@@ -680,7 +680,7 @@ def main_control_thread():
                     character_index += 1 # go to next character
                     if character_index >= len(characters): # if finish writing all characters
                         # final lift up the pen from paper
-                        mode = "hermite_test"
+                        mode = "Hermite Curve back to start"
                         hermite_curve_init(
                             [x, y, z],
                             [0, 0, 250],
@@ -694,9 +694,9 @@ def main_control_thread():
                     char_y -= 90
                     
                     if not character_3d_init(character, char_x, char_y, temp_p0, temp_v0):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         continue
-            elif mode == "words_straight_test":
+            elif mode == "Straight Line write Fai Chun":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     character_index = 0
@@ -706,13 +706,13 @@ def main_control_thread():
                     char_y = 50 
 
                     if not character_straight_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         continue
 
                 if character_straight_run(): # if the character is finished
                     character_index += 1 # go to next character
                     if character_index >= len(characters):
-                        mode = "straight_line_test"
+                        mode = "Straight Line back to start"
                         straight_line_init(
                             [x, y, z],
                             [x, y, paper_height + LIFT_UP_HEIGHT]
@@ -724,7 +724,7 @@ def main_control_thread():
                     char_y -= 90
 
                     if not character_straight_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         continue
             time.sleep(0.01)  # Sleep to prevent busy waiting and reduce CPU usage
 

@@ -38,13 +38,13 @@ reboot_camera_feed_flag = False  # Global flag to signal rebooting the camera fe
 model = tf.keras.models.load_model('best_model.h5')
 
 # Class labels
-class_labels = ['maobi_off_paper', 'maobi_on_paper', 'no_maobi']
-class_label = 'no_maobi'
+image_classes = ['maobi_off_paper', 'maobi_on_paper', 'no_maobi']
+image_class = 'no_maobi      '
 
 end_program = False # Global Flag to end the program
 is_emergency = False # Global Flag for emergency stop of robotic arm
 
-mode = "manual"
+mode = "Manual Control"
 mode_init_do_once = False
 characters = '大吉大利' # '出入平安' '恭喜發財' '大吉大利' '萬事如意' '心想事成' '步步高升' '財源廣進' '福如東海' '壽比南山' '年年有餘' '笑口常開' '吉祥如意' '龍馬精神' '青春常駐' '福壽雙全' '福星高照' '福祿雙全' '福祿壽喜' '福祿壽星' '福祿壽禧'
 
@@ -164,7 +164,7 @@ def update_mode(new_mode):
     mode_init_do_once = True
 
 def update_characters(new_characters):
-    if mode == "character_test" or mode == "words_test": 
+    if mode == "2D Spline write Character" or mode == "2D Spline write Fai Chun": 
         return
     global characters
     characters = new_characters
@@ -178,7 +178,7 @@ def keyboard_input():
 
             if keyboard.is_pressed(' '):
                 is_emergency = True
-                update_mode("manual")
+                update_mode("Manual Control")
             if keyboard.is_pressed('\b'):
                 is_emergency = False
 
@@ -199,59 +199,59 @@ def keyboard_input():
                 reboot_camera_feed_flag = True
 
             if keyboard.is_pressed('1'):
-                update_mode("manual")
+                update_mode("Manual Control")
             if keyboard.is_pressed('2'):
-                update_mode("hermite_test")
+                update_mode("Hermite Curve back to start")
             if keyboard.is_pressed('3'):
-                update_mode("character_test")
+                update_mode("2D Spline write Character")
             if keyboard.is_pressed('4'):
-                update_mode("words_test")
+                update_mode("2D Spline write Fai Chun")
             if keyboard.is_pressed('5'):
-                update_mode("paper_height_calibration")
+                update_mode("Paper Height Calibration")
             if keyboard.is_pressed('6'):
-                update_mode("character_3d_test")
+                update_mode("3D Spline write Character")
             if keyboard.is_pressed('7'):
-                update_mode("words_3d_test")
+                update_mode("3D Spline write Fai Chun")
             if keyboard.is_pressed('8'):
-                update_mode("straight_line_test")
+                update_mode("Straight Line back to start")
             if keyboard.is_pressed('9'):
-                update_mode("character_straight_test")
+                update_mode("Straight Line write Character")
             if keyboard.is_pressed('0'):
-                update_mode("words_straight_test")
+                update_mode("Straight Line write Fai Chun")
 
 
             if keyboard.is_pressed('p'):
                 take_picture = True  # Signal to take a picture
             
             if keyboard.is_pressed('w'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 x += 1
             if keyboard.is_pressed('s'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 x -= 1
             if keyboard.is_pressed('a'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 y += 1
             if keyboard.is_pressed('d'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 y -= 1
             if keyboard.is_pressed('r'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 z += 1
             if keyboard.is_pressed('f'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 z -= 1
             if keyboard.is_pressed('t'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 angle += 0.3
             if keyboard.is_pressed('g'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 angle -= 0.3
             if keyboard.is_pressed('y'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 claw += 0.5
             if keyboard.is_pressed('h'):
-                update_mode("manual")
+                update_mode("Manual Control")
                 claw -= 0.5
 
             time.sleep(0.02)
@@ -264,7 +264,7 @@ def keyboard_input():
         end_program = True
 
 def main_control_thread():
-    global x, y, z, paper_height, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters, class_label
+    global x, y, z, paper_height, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters, image_class
 
     try:
         p0 = [x, y, z]
@@ -525,7 +525,6 @@ def main_control_thread():
         
         
         def move_straight(p0, p1, t):
-            t = np.array(t).reshape(-1, 1)  # Ensure t is a numpy array and reshape to (n, 1)
             return np.array(p0) + (np.array(p1) - np.array(p0)) * t
         
         def calculate_straight_length(p0, p1):
@@ -643,34 +642,34 @@ def main_control_thread():
             if end_program:
                 break
             
-            if mode == "manual":
+            if mode == "Manual Control":
                 mode_init_do_once = False
-            elif mode == "hermite_test":
+            elif mode == "Hermite Curve back to start":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     hermite_curve_init()
 
                 if hermite_curve_run(): # if the curve is finished
-                    update_mode("manual")
-            elif mode == "straight_line_test":
+                    update_mode("Manual Control")
+            elif mode == "Straight Line back to start":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     straight_line_init()
 
                 if straight_line_run(): # if the straight line is finished
-                    update_mode("manual")
-            elif mode == "character_test":
+                    update_mode("Manual Control")
+            elif mode == "2D Spline write Character":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     character = characters[0]
                     if not character_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
 
                 if character_run(): # if the character is finished
                     # final lift up the pen from paper
-                    mode = "hermite_test"
+                    mode = "Hermite Curve back to start"
                     hermite_curve_init(
                         [x, y, z],
                         [0, 0, 250],
@@ -679,19 +678,19 @@ def main_control_thread():
                     )
                     time.sleep(0.02)
                     continue
-            elif mode == "character_3d_test":
+            elif mode == "3D Spline write Character":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     character = characters[0]
                     if not character_3d_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
                 
                 finished_char, temp_p0, temp_v0 = character_3d_run()
                 if finished_char: # if the character is finished
                     # final lift up the pen from paper
-                    mode = "hermite_test"
+                    mode = "Hermite Curve back to start"
                     hermite_curve_init(
                         [x, y, z],
                         [0, 0, 250],
@@ -705,19 +704,19 @@ def main_control_thread():
                     mode_init_do_once = False
                     character = characters[0]
                     if not character_straight_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
 
                 if character_straight_run(): # if the character is finished
-                    mode = "straight_line_test"
+                    mode = "Straight Line back to start"
                     straight_line_init(
                         [x, y, z],
                         [x, y, paper_height + LIFT_UP_HEIGHT]
                     )
                     time.sleep(0.02)
                     continue
-            elif mode == "words_test":
+            elif mode == "2D Spline write Fai Chun":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     character_index = 0
@@ -727,7 +726,7 @@ def main_control_thread():
                     char_y = 50 
 
                     if not character_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
 
@@ -735,7 +734,7 @@ def main_control_thread():
                     character_index += 1 # go to next character
                     if character_index >= len(characters): # if finish writing all characters
                         # final lift up the pen from paper
-                        mode = "hermite_test"
+                        mode = "Hermite Curve back to start"
                         hermite_curve_init(
                             [x, y, z],
                             [0, 0, 250],
@@ -750,10 +749,10 @@ def main_control_thread():
                     char_y -= 90
                     
                     if not character_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
-            elif mode == "words_3d_test":
+            elif mode == "3D Spline write Fai Chun":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     character_index = 0
@@ -763,7 +762,7 @@ def main_control_thread():
                     char_y = 50 
 
                     if not character_3d_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
 
@@ -772,7 +771,7 @@ def main_control_thread():
                     character_index += 1 # go to next character
                     if character_index >= len(characters): # if finish writing all characters
                         # final lift up the pen from paper
-                        mode = "hermite_test"
+                        mode = "Hermite Curve back to start"
                         hermite_curve_init(
                             [x, y, z],
                             [0, 0, 250],
@@ -786,9 +785,9 @@ def main_control_thread():
                     char_y -= 90
                     
                     if not character_3d_init(character, char_x, char_y, temp_p0, temp_v0):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         continue
-            elif mode == "words_straight_test":
+            elif mode == "Straight Line write Fai Chun":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     character_index = 0
@@ -798,14 +797,14 @@ def main_control_thread():
                     char_y = 50 
 
                     if not character_straight_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
 
                 if character_straight_run(): # if the character is finished
                     character_index += 1 # go to next character
                     if character_index >= len(characters):
-                        mode = "straight_line_test"
+                        mode = "Straight Line back to start"
                         straight_line_init(
                             [x, y, z],
                             [x, y, paper_height + LIFT_UP_HEIGHT]
@@ -818,11 +817,11 @@ def main_control_thread():
                     char_y -= 90
 
                     if not character_straight_init(character, char_x, char_y):
-                        update_mode("manual")
+                        update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
 
-            elif mode == "paper_height_calibration":
+            elif mode == "Paper Height Calibration":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     calibration_stage = 0
@@ -839,13 +838,13 @@ def main_control_thread():
                     else:
                         z -= 0.1
                         
-                    if class_label == 'maobi_on_paper':
+                    if image_class == 'maobi_on_paper':
                         calibration_stage = 2
                         delay = 100
 
                     if z <= 20:
                         z = 20
-                        update_mode("manual")
+                        update_mode("Manual Control")
                 elif calibration_stage == 2:
                     if delay > 0:
                         delay -= 1
@@ -853,13 +852,13 @@ def main_control_thread():
                         calibration_stage = 3
                 elif calibration_stage == 3:
                     z += 0.3
-                    if class_label != 'maobi_on_paper':
+                    if image_class != 'maobi_on_paper':
                         paper_height = z
-                        update_mode("manual")
+                        update_mode("Manual Control")
 
                     if z >= 100:
                         z = 100
-                        update_mode("manual")
+                        update_mode("Manual Control")
                 
             time.sleep(0.02)
 
@@ -872,7 +871,7 @@ def main_control_thread():
         end_program = True
 
 def update_camera_feed():
-    global end_program, class_label, img_tk, take_picture, reboot_camera_feed_flag
+    global end_program, image_class, img_tk, take_picture, reboot_camera_feed_flag
     
     # Start capturing from the USB camera
     cap = cv2.VideoCapture(0)
@@ -922,10 +921,10 @@ def update_camera_feed():
         # Predict the class
         predictions = model.predict(img, verbose = 0) # verbose = 0 to suppress the output
         class_index = np.argmax(predictions[0])
-        class_label = class_labels[class_index]
+        image_class = image_classes[class_index]
 
         # Display the label on the frame
-        cv2.putText(frame, f'Class: {class_label}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+        # cv2.putText(frame, f'Class: {image_class}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
 
         # Convert the frame to a format suitable for tkinter
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -949,33 +948,30 @@ def create_ui():
     root.protocol("WM_DELETE_WINDOW", lambda: globals().__setitem__('end_program', True))
 
     # Create a 3x3 grid layout
-    root.grid_rowconfigure(0, weight=1)
-    root.grid_rowconfigure(1, weight=1)
-    root.grid_rowconfigure(2, weight=1)
     root.grid_columnconfigure(0, weight=1)
     root.grid_columnconfigure(1, weight=1)
     root.grid_columnconfigure(2, weight=1)
     
     # Set the default font size
     default_font = tkFont.Font(family="TkDefaultFont", size=22)
-    subheader_font = tkFont.Font(family="TkDefaultFont", size=24)
+    subheader_font = tkFont.Font(family="TkDefaultFont", size=28)
     header_font = tkFont.Font(family="TkDefaultFont", size=36)
-
-    # Create a label for the title
-    step_1_label = tk.Label(root, text="Step 1: Calibrate Paper Height", font=header_font)
-    step_1_label.grid(row=0, column=0)
-    step_2_label = tk.Label(root, text="Step 2: Choose Your Characters", font=header_font)
-    step_2_label.grid(row=0, column=1)
-    step_3_label = tk.Label(root, text="Step 3: Ask Robotic Arm to Write", font=header_font)
-    step_3_label.grid(row=0, column=2)
 
     # Camera frame
     camera_frame = tk.Frame(root)  # Frame for the camera feed
-    camera_frame.grid(row=1, column=0, sticky="nsew")  # Place the frame in the grid
+    camera_frame.grid(row=0, column=0, sticky="nsew")  # Place the frame in the grid
+
+    step_1_label = tk.Label(camera_frame, text="Step 1: Calibrate Paper Height", font=header_font)
+    step_1_label.grid(row=0, column=0, columnspan=3, sticky="w", padx=10, pady=10)
+
+    predicted_class_label = tk.Label(camera_frame, text="Predicted Class: ", font=subheader_font)
+    predicted_class_label.grid(row=1, column=0, sticky="w", padx=(10, 0), pady=10)  # Place the label in the grid
+    class_label = tk.Label(camera_frame, text="no_maobi", font=subheader_font, bg="black", fg="white")
+    class_label.grid(row=1, column=1, columnspan=2, sticky="ew", padx=(0, 10), pady=10)  # Place the label in the grid
     
     img_tk = ImageTk.PhotoImage(image=Image.new('RGB', (640, 480), (0, 0, 0))) # Create a black image to display initially
     camera_feed = tk.Label(camera_frame, text="Camera Feed", bg="black", fg="white", font=default_font)
-    camera_feed.grid(row=0, column=0, columnspan=3, sticky="nsew")
+    camera_feed.grid(row=2, column=0, columnspan=3, sticky="nsew", padx=10, pady=10)
 
     reboot_camera_button = tk.Button(
         camera_frame,
@@ -985,7 +981,7 @@ def create_ui():
         bg="red",
         fg="white"
     )
-    reboot_camera_button.grid(row=1, column=0, sticky="nesw", padx=10, pady=10)
+    reboot_camera_button.grid(row=3, column=0, sticky="nesw", padx=10, pady=10)
 
     take_picture_button = tk.Button(
         camera_frame,
@@ -995,7 +991,7 @@ def create_ui():
         bg="blue",
         fg="white"
     )
-    take_picture_button.grid(row=1, column=1, sticky="nesw", padx=10, pady=10)
+    take_picture_button.grid(row=3, column=1, sticky="nesw", padx=10, pady=10)
 
     camera_feed_on = True
     def toggle_camera_feed(button):
@@ -1015,9 +1011,8 @@ def create_ui():
         bg="red",
         fg="white"
     )
-    camera_switch_button.grid(row=1, column=2, sticky="nesw", padx=10, pady=10)
+    camera_switch_button.grid(row=3, column=2, sticky="nesw", padx=10, pady=10)
 
-    
     def update_camera_feed_gui():
         nonlocal camera_feed_on
         global img_tk, root, end_program
@@ -1038,16 +1033,87 @@ def create_ui():
     # Start the camera feed update loop
     update_camera_feed_gui()
 
+    # Calibrate frame
+    auto_calibrate_label = tk.Label(camera_frame, text="Auto Calibration:", font=subheader_font)
+    auto_calibrate_label.grid(row=4, column=0, columnspan=3, sticky="w", padx=10, pady=10)
+    calibration_button = tk.Button(camera_frame, text="Auto Calibrate with Camera", command=lambda: update_mode("Paper Height Calibration"), font=default_font)
+    calibration_button.grid(row=5, column=0, columnspan=3, sticky="nesw", padx=10, pady=10)
+
+    manual_calibration_label = tk.Label(camera_frame, text="Manual Calibration:", font=subheader_font)
+    manual_calibration_label.grid(row=6, column=0, columnspan=3, sticky="w", padx=10, pady=10)
+
+    increase_paper_height_button = tk.Button(camera_frame, text=" + ", command=lambda: globals().__setitem__('paper_height', min(paper_height + 1, 100)), font=default_font)
+    increase_paper_height_button.grid(row=7, column=0, sticky="w", padx=10, pady=10)
+    paper_height_label = tk.Label(camera_frame, text=f"Paper Height: {paper_height:.2f}", font=subheader_font)
+    paper_height_label.grid(row=7, column=1, pady=10)
+    decrease_paper_height_button = tk.Button(camera_frame, text=" - ", command=lambda: globals().__setitem__('paper_height', max(paper_height - 1, 20)), font=default_font)
+    decrease_paper_height_button.grid(row=7, column=2, sticky="e", padx=10, pady=10)
+
+    manual_frame_label = tk.Label(camera_frame, text="Manual Control Buttons:", font=subheader_font)
+    manual_frame_label.grid(row=8, column=0, columnspan=3, sticky="w", padx=10, pady=10)
+
+    # XYZ and angle control buttons
+
+    def start_update(var_name, delta):
+        def update():
+            global x, y, z, paper_height, angle, claw, end_program
+            if var_name == 'x':
+                x += delta
+            elif var_name == 'y':
+                y += delta
+            elif var_name == 'z':
+                z += delta
+            elif var_name == 'angle':
+                angle += delta
+            elif var_name == 'claw':
+                claw += delta
+            if holding[var_name]:
+                if not end_program:
+                    root.after(20, update)  # Adjust the interval as needed
+        holding[var_name] = True
+        update()
+
+    def stop_update(var_name):
+        holding[var_name] = False
+
+    holding = {'x': False, 'y': False, 'z': False, 'angle': False, 'claw': False}
+
+    def create_manual_button(frame, text_plus, text_minus, var, var_name, delta, row):
+        plus_button = tk.Button(frame, text=text_plus, font=default_font)
+        plus_button.grid(row=row, column=0, sticky="w", padx=10, pady=10)
+        plus_button.bind("<ButtonPress>", lambda event: start_update(var_name, delta))
+        plus_button.bind("<ButtonRelease>", lambda event: stop_update(var_name))
+
+        label = tk.Label(frame, text=f"{var_name}: {var:.2f}", font=default_font)
+        label.grid(row=row, column=1, sticky="nesw")
+        
+        minus_button = tk.Button(frame, text=text_minus, font=default_font)
+        minus_button.grid(row=row, column=2, sticky="e", padx=10, pady=10)
+        minus_button.bind("<ButtonPress>", lambda event: start_update(var_name, -delta))
+        minus_button.bind("<ButtonRelease>", lambda event: stop_update(var_name))
+        return label  # Return the label so we can update it later
+
+    # Create buttons for X, Y, Z, angle, and claw
+    x_label = create_manual_button(camera_frame, "      X+       ", "       X-      ", x, 'x', 1, 9)  # X-axis control buttons
+    y_label = create_manual_button(camera_frame, "      Y+       ", "       Y-      ", y, 'y', 1, 10)  # Y-axis control buttons
+    z_label = create_manual_button(camera_frame, "      Z+       ", "       Z-      ", z, 'z', 1, 11)  # Z-axis control buttons
+    angle_label = create_manual_button(camera_frame, "   Angle+   ", "   Angle-   ", angle, 'angle', 0.3, 12)  # Angle control buttons
+    claw_label = create_manual_button(camera_frame, "Claw Close", "Claw Open", claw, 'claw', 0.5, 13)  # Claw control buttons
+    
+    
     # Character selection frame
     character_plot_frame = tk.Frame(root)
-    character_plot_frame.grid(row=1, column=1, sticky="nsew")
+    character_plot_frame.grid(row=0, column=1, sticky="nsew")
+
+    step_2_label = tk.Label(character_plot_frame, text="Step 2: Choose Your Characters", font=header_font)
+    step_2_label.grid(row=0, column=0, columnspan=3, sticky="w", padx=10, pady=10)
 
     # Plot 2D
     plot_2d_frame = tk.Frame(character_plot_frame)
-    plot_2d_frame.grid(row=0, column=0, sticky="nsew")
+    plot_2d_frame.grid(row=1, column=0, columnspan=3, sticky="nsew")
 
     # Create a matplotlib figure for 2D plotting
-    fig_2d = plt.figure(figsize=(10, 8))
+    fig_2d = plt.figure(figsize=(8, 8))
     ax_2d = fig_2d.add_subplot(111)
     ax_2d.set_xlim(400, 0)  # X-axis limits (left to right)
     ax_2d.set_ylim(-200, 200)  # Y-axis limits (top to bottom)
@@ -1111,6 +1177,13 @@ def create_ui():
     # Update the 2D plot initially
     update_2d_plot()
 
+    char_plot_label = tk.Label(
+        character_plot_frame,
+        text="Select a Character to Plot:",
+        font=subheader_font
+    )
+    char_plot_label.grid(row=2, column=0, columnspan=2, sticky="w", padx=10, pady=10)
+
     # Character selection dropdown
     character_var = tk.StringVar(root)
     character_var.set(characters[0])  # Set the default value to the first character
@@ -1121,17 +1194,46 @@ def create_ui():
 
     character_menu = tk.OptionMenu(character_plot_frame, character_var, *characters, command=lambda value: update_2d_plot(value))
     character_menu.config(font=subheader_font)
-    character_menu.grid(row=1, column=0, sticky="ew", padx=10, pady=10)
+    character_menu.grid(row=2, column=2, sticky="ew", padx=10, pady=10)
+
+    # Fai Chun buttons and textbox
+    characters_label = tk.Label(character_plot_frame, text=f"Characters: {characters}", font=subheader_font)
+    characters_label.grid(row=3, column=0, columnspan=3, sticky="w", padx=10, pady=10)
+
+    fai_chun_frame = tk.Frame(character_plot_frame)
+    fai_chun_frame.grid(row=4, column=0, columnspan=3, sticky="nsew", padx=10, pady=10)
+
+    # Set the fai chun font size
+    fai_chun_font = tkFont.Font(family="KaiTi", size=48)  # Adjust size as needed
+
+    # Update the buttons here with appropriate width and height
+    tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="恭\n喜\n發\n財", command=lambda: update_characters('恭喜發財'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=1, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('大吉大利'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=2, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
+
+    custom_characters_label = tk.Label(character_plot_frame, text="Custom Characters:", font=default_font)
+    custom_characters_label.grid(row=5, column=0, sticky="w", padx=10, pady=10)  # Align to the left of the frame
+    custom_characters_entry = tk.Entry(character_plot_frame, font=default_font)
+    custom_characters_entry.grid(row=5, column=1, sticky="ew", padx=10, pady=10)
+    custom_characters_button = tk.Button(character_plot_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()), font=default_font)
+    custom_characters_button.grid(row=5, column=2, sticky="ew", padx=10, pady=10)
+
+
 
     # Trajectory plot frame
     trajectory_frame = tk.Frame(root)
-    trajectory_frame.grid(row=1, column=2, sticky="nsew")
+    trajectory_frame.grid(row=0, column=2, sticky="nsew")
+    
+    step_3_label = tk.Label(trajectory_frame, text="Step 3: Ask Robotic Arm to Write", font=header_font)
+    step_3_label.grid(row=0, column=0, columnspan=4, sticky="w", padx=10, pady=10)
 
     # Plot 3D
     plot_3d_frame = tk.Frame(trajectory_frame)
-    plot_3d_frame.grid(row=0, column=0, columnspan=2, sticky="nsew")
+    plot_3d_frame.grid(row=1, column=0, columnspan=4, sticky="nsew")
 
-    fig = plt.figure(figsize=(10, 8))
+    fig = plt.figure(figsize=(8, 8))
     ax = fig.add_subplot(111, projection='3d')
     line, = ax.plot([], [], [], 'b-', label='Trajectory')
     point, = ax.plot([], [], [], 'ro')  # Current point
@@ -1177,7 +1279,7 @@ def create_ui():
         bg="red",
         fg="white"
     )
-    reboot_robotic_arm_button.grid(row=1, column=0, sticky="ew", padx=10, pady=10)
+    reboot_robotic_arm_button.grid(row=2, column=0, columnspan=2, sticky="ew", padx=10, pady=10)
 
     clear_trajectory_button = tk.Button(
         trajectory_frame,
@@ -1187,156 +1289,69 @@ def create_ui():
         bg="yellow",
         fg="black"
     )
-    clear_trajectory_button.grid(row=1, column=1, sticky="ew", padx=10, pady=10)
+    clear_trajectory_button.grid(row=2, column=2, columnspan=2,sticky="ew", padx=10, pady=10)
 
-    # Calibrate frame
-    calibrate_frame = tk.Frame(root)
-    calibrate_frame.grid(row=2, column=0, sticky="nsew")
+    # Mode frame    
+    emergency_button = tk.Button(
+        trajectory_frame, 
+        text="Emergency Stop", 
+        command=lambda: globals().__setitem__('is_emergency', True), 
+        font=subheader_font,
+        bg="red",
+        fg="white"
+    )
+    emergency_button.grid(row=3, column=0, columnspan=4, sticky="nesw", padx=10, pady=10)
 
-    calibration_button = tk.Button(calibrate_frame, text="Auto Calibrate with Camera", command=lambda: update_mode("paper_height_calibration"), font=default_font)
-    calibration_button.grid(row=0, column=0, columnspan=3, sticky="nesw")
+    current_mode_label = tk.Label(trajectory_frame, text="Current Mode:", font=subheader_font)
+    current_mode_label.grid(row=4, column=0, columnspan=1, sticky="w", padx=10, pady=10)  # Place the label in the grid
+    mode_label = tk.Label(trajectory_frame, text="Manual Control", font=subheader_font, bg="black", fg="white")  # Default mode is manual
+    mode_label.grid(row=4, column=1, columnspan=3, sticky="ew", padx=10, pady=10)  # Place the mode label in the grid
 
-    increase_paper_height_button = tk.Button(calibrate_frame, text="+", command=lambda: globals().__setitem__('paper_height', min(paper_height + 1, 100)), font=default_font)
-    increase_paper_height_button.grid(row=1, column=0, padx=10, pady=10, sticky="ew")
-    paper_height_label = tk.Label(calibrate_frame, text=f"Paper Height: {paper_height:.2f}", font=subheader_font)
-    paper_height_label.grid(row=1, column=1, pady=10)
-    decrease_paper_height_button = tk.Button(calibrate_frame, text="-", command=lambda: globals().__setitem__('paper_height', max(paper_height - 1, 20)), font=default_font)
-    decrease_paper_height_button.grid(row=1, column=2, padx=10, pady=10, sticky="ew")
+    manual_control_label = tk.Label(trajectory_frame, text="Manual Control: ", font=default_font)
+    manual_control_label.grid(row=5, column=0, sticky="w", padx=10, pady=10)
+    manual_mode_button = tk.Button(trajectory_frame, text="Manual Control Mode", command=lambda: update_mode("Manual Control"), font=default_font)
+    manual_mode_button.grid(row=5, column=1, columnspan=3, sticky="nesw", padx=10, pady=10)  # Span across 3 columns for better visibility
 
-    manual_frame_label = tk.Label(calibrate_frame, text="Manual Control Buttons:", font=subheader_font)
-    manual_frame_label.grid(row=2, column=0, columnspan=3, pady=10)
+    reset_label = tk.Label(trajectory_frame, text="Back to Start: ", font=default_font)
+    reset_label.grid(row=6, column=0, sticky="w", padx=10, pady=10)
+    straight_mode_button = tk.Button(trajectory_frame, text="Straight Line", command=lambda: update_mode("Straight Line back to start"), font=default_font)
+    straight_mode_button.grid(row=6, column=1, sticky="nesw", padx=10, pady=10)  # Span across 1 column for better visibility
+    hermite_mode_button = tk.Button(trajectory_frame, text="Hermite Curve", command=lambda: update_mode("Hermite Curve back to start"), font=default_font)
+    hermite_mode_button.grid(row=6, column=2, columnspan=2, sticky="nesw", padx=10, pady=10)  # Span across 2 columns for better visibility
 
-    # XYZ and angle control buttons
-    manual_frame = tk.Frame(calibrate_frame)
-    manual_frame.grid(row=3, column=0, columnspan=3)
+    character_label = tk.Label(trajectory_frame, text="Write 1 Character: ", font=default_font)
+    character_label.grid(row=7, column=0, sticky="w", padx=10, pady=10)
+    character_straight_mode_button = tk.Button(trajectory_frame, text="Straight Lines", command=lambda: update_mode("Straight Line write Character"), font=default_font)
+    character_straight_mode_button.grid(row=7, column=1, sticky="nesw", padx=10, pady=10) 
+    character_mode_button = tk.Button(trajectory_frame, text="2D Splines", command=lambda: update_mode("2D Spline write Character"), font=default_font)
+    character_mode_button.grid(row=7, column=2, sticky="nesw", padx=10, pady=10)
+    character_3d_mode_button = tk.Button(trajectory_frame, text="3D Splines", command=lambda: update_mode("3D Spline write Character"), font=default_font)
+    character_3d_mode_button.grid(row=7, column=3, sticky="nesw", padx=10, pady=10)
 
-    def start_update(var_name, delta):
-        def update():
-            global x, y, z, paper_height, angle, claw, end_program
-            if var_name == 'x':
-                x += delta
-            elif var_name == 'y':
-                y += delta
-            elif var_name == 'z':
-                z += delta
-            elif var_name == 'angle':
-                angle += delta
-            elif var_name == 'claw':
-                claw += delta
-            if holding[var_name]:
-                if not end_program:
-                    root.after(20, update)  # Adjust the interval as needed
-        holding[var_name] = True
-        update()
+    fai_chun_label = tk.Label(trajectory_frame, text="Write Fai Chun: ", font=default_font)
+    fai_chun_label.grid(row=8, column=0, sticky="w", padx=10, pady=10)
+    word_straight_mode_button = tk.Button(trajectory_frame, text="Straight Lines", command=lambda: update_mode("Straight Line write Fai Chun"), font=default_font)
+    word_straight_mode_button.grid(row=8, column=1, sticky="nesw", padx=10, pady=10)
+    word_mode_button = tk.Button(trajectory_frame, text="2D Splines", command=lambda: update_mode("2D Spline write Fai Chun"), font=default_font)
+    word_mode_button.grid(row=8, column=2, sticky="nesw", padx=10, pady=10)
+    word_3d_mode_button = tk.Button(trajectory_frame, text="3D Splines", command=lambda: update_mode("3D Spline write Fai Chun"), font=default_font)
+    word_3d_mode_button.grid(row=8, column=3, sticky="nesw", padx=10, pady=10)
 
-    def stop_update(var_name):
-        holding[var_name] = False
-
-    holding = {'x': False, 'y': False, 'z': False, 'angle': False, 'claw': False}
-
-    def create_button(frame, text, var_name, delta, row, column):
-        button = tk.Button(frame, text=text, font=default_font)
-        button.grid(row=row, column=column, sticky="nesw")
-        button.bind("<ButtonPress>", lambda event: start_update(var_name, delta))
-        button.bind("<ButtonRelease>", lambda event: stop_update(var_name))
-
-    create_button(manual_frame, "X+", 'x', 1, 0, 0)
-    x_label = tk.Label(manual_frame, text=f"X: {x:.2f}", font=default_font)
-    x_label.grid(row=0, column=1, sticky="nesw")
-    create_button(manual_frame, "X-", 'x', -1, 0, 2)
-
-    create_button(manual_frame, "Y+", 'y', 1, 1, 0)
-    y_label = tk.Label(manual_frame, text=f"Y: {y:.2f}", font=default_font)
-    y_label.grid(row=1, column=1, sticky="nesw")
-    create_button(manual_frame, "Y-", 'y', -1, 1, 2)
-
-    create_button(manual_frame, "Z+", 'z', 1, 2, 0)
-    z_label = tk.Label(manual_frame, text=f"Z: {z:.2f}", font=default_font)
-    z_label.grid(row=2, column=1, sticky="nesw")
-    create_button(manual_frame, "Z-", 'z', -1, 2, 2)
-
-    create_button(manual_frame, "Angle+", 'angle', 0.3, 3, 0)
-    angle_label = tk.Label(manual_frame, text=f"Angle: {angle:.2f}", font=default_font)
-    angle_label.grid(row=3, column=1, sticky="nesw")
-    create_button(manual_frame, "Angle-", 'angle', -0.3, 3, 2)
-
-    create_button(manual_frame, "Claw Open", 'claw', -0.5, 4, 0)
-    claw_label = tk.Label(manual_frame, text=f"Claw: {claw:.2f}", font=default_font)
-    claw_label.grid(row=4, column=1, sticky="nesw")
-    create_button(manual_frame, "Claw Close", 'claw', 0.5, 4, 2)
-    
-    # Fai Chun buttons and textbox
-    fai_chun_frame = tk.Frame(root)
-    fai_chun_frame.grid(row=2, column=1, sticky="nsew")
-
-    characters_label = tk.Label(fai_chun_frame, text=f"Characters: {characters}", font=subheader_font)
-    characters_label.grid(row=0, column=0, columnspan=5, sticky="w")
-
-    # Set the fai chun font size
-    fai_chun_font = tkFont.Font(family="KaiTi", size=48)  # Adjust size as needed
-
-    # Update the buttons here with appropriate width and height
-    tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="恭\n喜\n發\n財", command=lambda: update_characters('恭喜發財'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=1, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('大吉大利'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=2, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
-
-    custom_character_frame = tk.Frame(fai_chun_frame)  # Create a frame for custom characters
-    custom_character_frame.grid(row=2, column=0, columnspan=5, pady=(10, 0), sticky="nsew")
-    custom_characters_label = tk.Label(custom_character_frame, text="Custom Characters:", font=default_font)
-    custom_characters_label.grid(row=0, column=0, sticky="w")  # Align to the left of the frame
-    custom_characters_entry = tk.Entry(custom_character_frame, font=default_font)
-    custom_characters_entry.grid(row=0, column=1)
-    custom_characters_button = tk.Button(custom_character_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()), font=default_font)
-    custom_characters_button.grid(row=0, column=2, sticky="e")
-
-    # Mode frame
-    mode_frame = tk.Frame(root)
-    mode_frame.grid(row=2, column=2, sticky="nsew")
-    
-    emergency_button = tk.Button(mode_frame, text="Emergency Stop", command=lambda: globals().__setitem__('is_emergency', True), font=subheader_font)
-    emergency_button.grid(row=0, column=0, columnspan=4, sticky="nesw")
-
-    mode_label = tk.Label(mode_frame, text="Current mode: manual", font=subheader_font)
-    mode_label.grid(row=1, column=0, columnspan=4, sticky="nesw")
-
-    manual_control_label = tk.Label(mode_frame, text="Manual Control: ", font=default_font)
-    manual_control_label.grid(row=2, column=0, sticky="w")
-    manual_mode_button = tk.Button(mode_frame, text="Manual Control Mode", command=lambda: update_mode("manual"), font=default_font)
-    manual_mode_button.grid(row=2, column=1, columnspan=3, sticky="nesw")  # Span across 3 columns for better visibility
-
-    reset_label = tk.Label(mode_frame, text="Back to Start: ", font=default_font)
-    reset_label.grid(row=3, column=0, sticky="w")
-    straight_mode_button = tk.Button(mode_frame, text="Straight Line", command=lambda: update_mode("straight_line_test"), font=default_font)
-    straight_mode_button.grid(row=3, column=1, sticky="nesw")  # Span across 1 column for better visibility
-    hermite_mode_button = tk.Button(mode_frame, text="Hermite Curve", command=lambda: update_mode("hermite_test"), font=default_font)
-    hermite_mode_button.grid(row=3, column=2, columnspan=2, sticky="nesw")  # Span across 2 columns for better visibility
-
-    character_label = tk.Label(mode_frame, text="Write 1 Character: ", font=default_font)
-    character_label.grid(row=4, column=0, sticky="w")
-    character_straight_mode_button = tk.Button(mode_frame, text="Straight Lines", command=lambda: update_mode("character_straight_test"), font=default_font)
-    character_straight_mode_button.grid(row=4, column=1, sticky="nesw") 
-    character_mode_button = tk.Button(mode_frame, text="2D Splines", command=lambda: update_mode("character_test"), font=default_font)
-    character_mode_button.grid(row=4, column=2, sticky="nesw")
-    character_3d_mode_button = tk.Button(mode_frame, text="3D Splines", command=lambda: update_mode("character_3d_test"), font=default_font)
-    character_3d_mode_button.grid(row=4, column=3, sticky="nesw")
-
-    fai_chun_label = tk.Label(mode_frame, text="Write Fai Chun: ", font=default_font)
-    fai_chun_label.grid(row=5, column=0, sticky="w")
-    word_straight_mode_button = tk.Button(mode_frame, text="Straight Lines", command=lambda: update_mode("words_straight_test"), font=default_font)
-    word_straight_mode_button.grid(row=5, column=1, sticky="nesw")
-    word_mode_button = tk.Button(mode_frame, text="2D Splines", command=lambda: update_mode("words_test"), font=default_font)
-    word_mode_button.grid(row=5, column=2, sticky="nesw")
-    word_3d_mode_button = tk.Button(mode_frame, text="3D Splines", command=lambda: update_mode("words_3d_test"), font=default_font)
-    word_3d_mode_button.grid(row=5, column=3, sticky="nesw")
-
-    reset_emergency_button = tk.Button(mode_frame, text="Reset Emergency", command=lambda: globals().__setitem__('is_emergency', False), font=subheader_font)
-    reset_emergency_button.grid(row=6, column=0, columnspan=4, pady=(10, 0), sticky="nesw")  # Place it below the mode buttons
+    reset_emergency_button = tk.Button(
+        trajectory_frame, 
+        text="Reset Emergency", 
+        command=lambda: globals().__setitem__('is_emergency', False), 
+        font=subheader_font,
+        bg="yellow",
+        fg="black"
+    )
+    reset_emergency_button.grid(row=9, column=0, columnspan=4, sticky="nesw", padx=10, pady=10)  # Place it below the mode buttons
 
     def update_labels():
-        global x, y, z, paper_height, angle, claw, mode, characters, end_program
-        paper_height_label.config(text=f"Height: {paper_height:.2f}")
+        global x, y, z, paper_height, angle, claw, mode, characters, end_program, image_class
+        paper_height_label.config(text=f"Paper Height: {paper_height:.2f}")
+
+        class_label.config(text=f"{image_class}")  # Update the class label based on the camera feed
         
         x_label.config(text=f"X: {x:.2f}")
         y_label.config(text=f"Y: {y:.2f}")
@@ -1344,7 +1359,7 @@ def create_ui():
         angle_label.config(text=f"Angle: {angle:.2f}")
         claw_label.config(text=f"Claw: {claw:.2f}")
         
-        mode_label.config(text=f"Mode: {mode}")
+        mode_label.config(text=f"{mode}")
         
         # Check if the text in label is equals to characters, if not then update the characters label
         if characters_label.cget("text") != f"Characters: {characters}":
@@ -1355,22 +1370,14 @@ def create_ui():
             for char in characters:
                 character_menu['menu'].add_command(label=char, command=lambda value=char: character_var.set(value) or update_2d_plot(value))
         
-        if not end_program:
-            root.after(20, update_labels)  # Schedule the function to be called again after 20ms
-
-    # Start the label update loop
-    update_labels()
-
-    def check_end_program():
-        """Periodically check if the program should terminate."""
         if end_program:
             print("Terminating program through check_end_program()...")
             root.after(0, root.quit)  # Exit the tkinter main loop
         else:
-            root.after(100, check_end_program)  # Check again after 100ms
+            root.after(20, update_labels)  # Schedule the function to be called again after 20ms
 
-    # Start the end program check loop
-    check_end_program()
+    # Start the label update loop
+    update_labels()
 
     root.mainloop()  # Start the tkinter main loop
     

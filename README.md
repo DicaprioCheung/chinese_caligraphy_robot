@@ -17,18 +17,18 @@ main_control_thread runs in a non-blocking finite state machine(fsm) format.
 The main_control_thread directly output variables x, y, z, angle, claw, is_emergency to output_json thread to control the robotic arm.
 
 ### mode
-- "manual": manual control mode
-- "hermite_test"/'Hermite': run a single Hermite curve
-- "character_3d_test"/'Character 3D': run 3D Hermite spline (with largest fitting circle) to write 1 single character
+- "Manual Control": manual control mode
+- "Hermite Curve back to start"/'Hermite': run a single Hermite curve
+- "3D Spline write Character"/'Character 3D': run 3D Hermite spline (with largest fitting circle) to write 1 single character
 - "word_3d_test"/'Fai Chun 3D': run 3D Hermite spline (with largest fitting circle) to write 4 characters
 
 The modes below are only for comparison and not that useful:
-- "character_test"/'Character': run 2D Hermite spline (with fixed z coordinate) to write 1 single character
+- "2D Spline write Character"/'Character': run 2D Hermite spline (with fixed z coordinate) to write 1 single character
 - "word_test"/'Fai Chun': run 2D Hermite spline (with fixed z coordinate) to write 4 characters
 
-- "straight_line_test"/'straight'(todo): run 3D Straight line to replace hermite_test
-- "character_straight_test"/'Character Straight'(todo): run 2D Straight line (with fixed z coordinate) to write 1 single character
-- "words_straight_test"/'Fai Chun Straight'(todo): run 2D Straight line (with fixed z coordinate) to write 4 characters
+- "Straight Line back to start"/'straight'(todo): run 3D Straight line to replace hermite_test
+- "Straight Line write Character"/'Character Straight'(todo): run 2D Straight line (with fixed z coordinate) to write 1 single character
+- "Straight Line write Fai Chun"/'Fai Chun Straight'(todo): run 2D Straight line (with fixed z coordinate) to write 4 characters
 
 ## 我 with the red circles
 You can generate `我` with the red circles with `test_graphics.py`
