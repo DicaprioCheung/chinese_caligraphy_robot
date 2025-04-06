@@ -24,7 +24,7 @@ from PIL import Image, ImageTk
 import os
 from datetime import datetime
 
-# Ensure the 'image' directory exists
+# Ensure the 'image' directory exists for saving pictures took with camera
 if not os.path.exists('image'):
     os.makedirs('image')
 
@@ -41,13 +41,14 @@ model = tf.keras.models.load_model('best_model.h5')
 class_labels = ['maobi_off_paper', 'maobi_on_paper', 'no_maobi']
 class_label = 'no_maobi'
 
-end_program = False
-is_emergency = False
+end_program = False # Global Flag to end the program
+is_emergency = False # Global Flag for emergency stop of robotic arm
 
 mode = "manual"
 mode_init_do_once = False
 characters = '大吉大利' # '出入平安' '恭喜發財' '大吉大利' '萬事如意' '心想事成' '步步高升' '財源廣進' '福如東海' '壽比南山' '年年有餘' '笑口常開' '吉祥如意' '龍馬精神' '青春常駐' '福壽雙全' '福星高照' '福祿雙全' '福祿壽喜' '福祿壽星' '福祿壽禧'
 
+# Some global variables for controlling the robotic arm's position and state
 x = 277.5104065
 y = -13.75
 z = 276.5822754
@@ -58,6 +59,37 @@ paper_height = 73
 PEN_LIFT_VELOCITY = 200
 PEN_SPEED = 1.0
 STRAIGHT_PEN_SPEED = 0.5
+
+graphics_data = None
+with open('graphics.txt', 'r', encoding='utf-8') as file:
+    graphics_data = [json.loads(line) for line in file]
+
+# Function to create a binary array from SVG stroke
+def create_binary_array(stroke, num=100):
+    binary_array = np.zeros((1024, 1024), dtype=np.uint8)
+    
+    path = svgpathtools.parse_path(stroke)
+    for segment in path:
+        for t in np.linspace(0, 1, num=num):
+            point = segment.point(t)
+            x = (1024 - np.clip(point.real, 0, 1024)).astype(int)
+            y = (np.clip(point.imag, -124, 900) + 124).astype(int)
+            binary_array[y, x] = 1
+
+    return binary_array
+
+# Function to find the largest fitting circle
+def largest_fitting_circle(binary_array, points):
+    distance_transform = distance_transform_edt(binary_array == 0)
+    largest_circles = []
+    
+    for point in points:
+        y, x = point[1], point[0]
+        if 0 <= y < distance_transform.shape[0] and 0 <= x < distance_transform.shape[1]:
+            radius = distance_transform[y, x]
+            largest_circles.append([point[0], point[1], radius])
+    
+    return largest_circles
 
 def output_json():
     global x, y, z, angle, claw, is_emergency, end_program, reboot_output_json_flag
@@ -73,7 +105,8 @@ def output_json():
         no_serial_connection = True
     else:
         try:
-            ser = serial.Serial("COM4", 115200)  # Change "COM3" to your actual port
+            ser = serial.Serial("COM4", 115200)  # Change "COM4" to your actual port
+            print('Connected to Serial port')
         except:
             ser = None  # If connection fails, set to None
             print('Error, cannot connect to Serial port')
@@ -111,7 +144,7 @@ def output_json():
             time.sleep(3)
             reboot_output_json_flag = False
             try:
-                ser = serial.Serial("COM4", 115200)  # Change "COM3" to your actual port
+                ser = serial.Serial("COM4", 115200)  # Change "COM4" to your actual port
                 print('Connected to Serial port')
                 no_serial_connection = False
             except:
@@ -137,9 +170,12 @@ def update_characters(new_characters):
     characters = new_characters
 
 def keyboard_input():
-    global x, y, z, paper_height, angle, claw, is_emergency, end_program, take_picture, root
+    global x, y, z, paper_height, angle, claw, is_emergency, end_program, take_picture
     try:
         while True:
+            if end_program:
+                break
+
             if keyboard.is_pressed(' '):
                 is_emergency = True
                 update_mode("manual")
@@ -148,7 +184,6 @@ def keyboard_input():
 
             if keyboard.is_pressed('esc'):
                 end_program = True
-                # root.after(0, root.quit)
                 break
 
             # Handle "Delete" key to clear the trajectory
@@ -238,17 +273,12 @@ def main_control_thread():
         v1 = [0, 100, 0]
         t = 0
 
-        graphics_data = None
-        with open('graphics.txt', 'r', encoding='utf-8') as file:
-            graphics_data = [json.loads(line) for line in file]
-        
         strokes = None
         stroke_index = 0
         median_index = 0
         character_index = 0
         straight_line_state = 'moving' # 'lift up' 'moving' 'put down' 'writing'
 
-                    
         character = '大' ## 大吉大利
         char_x = 250
         char_y = 0
@@ -259,35 +289,8 @@ def main_control_thread():
         STRAIGHT_DELAY = 50
         LIFT_UP_HEIGHT = 50
 
-        # Function to create a binary array from SVG stroke
-        def create_binary_array(stroke):
-            binary_array = np.zeros((1024, 1024), dtype=np.uint8)
-            
-            path = svgpathtools.parse_path(stroke)
-            for segment in path:
-                for t in np.linspace(0, 1, num=100):
-                    point = segment.point(t)
-                    x = (1024 - np.clip(point.real, 0, 1024)).astype(int)
-                    y = (np.clip(point.imag, -124, 900) + 124).astype(int)
-                    binary_array[y, x] = 1
-
-            return binary_array
-
-        # Function to find the largest fitting circle
-        def largest_fitting_circle(binary_array, points):
-            distance_transform = distance_transform_edt(binary_array == 0)
-            largest_circles = []
-            
-            for point in points:
-                y, x = point[1], point[0]
-                if 0 <= y < distance_transform.shape[0] and 0 <= x < distance_transform.shape[1]:
-                    radius = distance_transform[y, x]
-                    largest_circles.append([point[0], point[1], radius])
-            
-            return largest_circles
-
-        def find_strokes(character, graphics_data, char_x, char_y, size=100):
-            global paper_height
+        def find_strokes(character, char_x, char_y, size=100):
+            global paper_height, graphics_data
             """Find the strokes for the given character in the graphics data."""
             for entry in graphics_data:
                 if entry['character'] == character:
@@ -377,8 +380,8 @@ def main_control_thread():
                 return True
 
         def character_init(_character, _char_x, _char_y):
-            nonlocal strokes, stroke_index, median_index, graphics_data, delay
-            strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
+            nonlocal strokes, stroke_index, median_index, delay
+            strokes = find_strokes(_character, _char_x, _char_y)
             if strokes is None:
                 print(f"Character '{_character}' not found in graphics data.")
                 return False
@@ -448,9 +451,9 @@ def main_control_thread():
             return False
         
         def character_3d_init(_character, _char_x, _char_y, _temp_p0=None, _temp_v0=None):
-            nonlocal strokes, stroke_index, median_index, graphics_data, delay
+            nonlocal strokes, stroke_index, median_index, delay
             global is_on_paper
-            strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
+            strokes = find_strokes(_character, _char_x, _char_y)
             if strokes is None:
                 print(f"Character '{_character}' not found in graphics data.")
                 return False
@@ -559,8 +562,8 @@ def main_control_thread():
                 return True
             
         def character_straight_init(_character, _char_x, _char_y):
-            nonlocal strokes, stroke_index, median_index, graphics_data, delay, straight_line_state
-            strokes = find_strokes(_character, graphics_data, _char_x, _char_y)
+            nonlocal strokes, stroke_index, median_index, delay, straight_line_state
+            strokes = find_strokes(_character, _char_x, _char_y)
             if strokes is None:
                 print(f"Character '{_character}' not found in graphics data.")
                 return False
@@ -939,29 +942,197 @@ def create_ui():
     global camera_feed, root, img_tk
     root = tk.Tk()
     root.title("Chinese Calligraphy Robot")
-    root.geometry("2400x1500")  # Set the initial size of the window
+    root.geometry("2880x1800")  # Set the initial size of the window
 
-    # Set the default font size
-    default_font = tkFont.nametofont("TkDefaultFont")
-    default_font.configure(size=24)
+    # Bind the close button (X) to set end_program = True
+    root.protocol("WM_DELETE_WINDOW", lambda: globals().__setitem__('end_program', True))
 
-    # Create a 2x2 grid layout
+    # Create a 3x3 grid layout
     root.grid_rowconfigure(0, weight=1)
     root.grid_rowconfigure(1, weight=1)
+    root.grid_rowconfigure(2, weight=1)
     root.grid_columnconfigure(0, weight=1)
-    root.grid_columnconfigure(1, weight=2)
+    root.grid_columnconfigure(1, weight=1)
+    root.grid_columnconfigure(2, weight=1)
+    
+    # Set the default font size
+    default_font = tkFont.Font(family="TkDefaultFont", size=22)
+    subheader_font = tkFont.Font(family="TkDefaultFont", size=24)
+    header_font = tkFont.Font(family="TkDefaultFont", size=36)
 
-    # Camera feed placeholder
+    # Create a label for the title
+    step_1_label = tk.Label(root, text="Step 1: Calibrate Paper Height", font=header_font)
+    step_1_label.grid(row=0, column=0)
+    step_2_label = tk.Label(root, text="Step 2: Choose Your Characters", font=header_font)
+    step_2_label.grid(row=0, column=1)
+    step_3_label = tk.Label(root, text="Step 3: Ask Robotic Arm to Write", font=header_font)
+    step_3_label.grid(row=0, column=2)
+
+    # Camera frame
+    camera_frame = tk.Frame(root)  # Frame for the camera feed
+    camera_frame.grid(row=1, column=0, sticky="nsew")  # Place the frame in the grid
+    
     img_tk = ImageTk.PhotoImage(image=Image.new('RGB', (640, 480), (0, 0, 0))) # Create a black image to display initially
-    camera_feed = tk.Label(root, text="Camera Feed", bg="black", fg="white", font=default_font, width=640, height=480)
-    camera_feed.grid(row=0, column=0, sticky="nsew")
+    camera_feed = tk.Label(camera_frame, text="Camera Feed", bg="black", fg="white", font=default_font)
+    camera_feed.grid(row=0, column=0, columnspan=3, sticky="nsew")
+
+    reboot_camera_button = tk.Button(
+        camera_frame,
+        text="Reboot Camera Feed",
+        command=lambda: globals().__setitem__('reboot_camera_feed_flag', True),
+        font=default_font,
+        bg="red",
+        fg="white"
+    )
+    reboot_camera_button.grid(row=1, column=0, sticky="nesw", padx=10, pady=10)
+
+    take_picture_button = tk.Button(
+        camera_frame,
+        text="Take Picture",
+        command=lambda: globals().__setitem__('take_picture', True),
+        font=default_font,
+        bg="blue",
+        fg="white"
+    )
+    take_picture_button.grid(row=1, column=1, sticky="nesw", padx=10, pady=10)
+
+    camera_feed_on = True
+    def toggle_camera_feed(button):
+        nonlocal camera_feed_on  # Use the outer variable to toggle the state
+        camera_feed_on = not camera_feed_on  # Toggle the flag
+
+        if camera_feed_on:
+            button.config(text="Turn Camera Off", bg="red", fg="white")
+        else:
+            button.config(text="Turn Camera On", bg="green", fg="white")
+    
+    camera_switch_button = tk.Button(
+        camera_frame,
+        text="Turn Camera Off",
+        command=lambda: toggle_camera_feed(camera_switch_button),
+        font=default_font,
+        bg="red",
+        fg="white"
+    )
+    camera_switch_button.grid(row=1, column=2, sticky="nesw", padx=10, pady=10)
+
+    
+    def update_camera_feed_gui():
+        nonlocal camera_feed_on
+        global img_tk, root, end_program
+        if camera_feed_on:
+            # Update the label with the live camera feed
+            camera_feed.config(image=img_tk)
+            camera_feed.image = img_tk
+        else:
+            # Display a black image when the camera is off
+            black_image = ImageTk.PhotoImage(image=Image.new('RGB', (640, 480), (0, 0, 0)))
+            camera_feed.config(image=black_image)
+            camera_feed.image = black_image
+
+        # Schedule the function to be called again after 20ms
+        if not end_program:
+            root.after(20, update_camera_feed_gui)
+
+    # Start the camera feed update loop
+    update_camera_feed_gui()
+
+    # Character selection frame
+    character_plot_frame = tk.Frame(root)
+    character_plot_frame.grid(row=1, column=1, sticky="nsew")
+
+    # Plot 2D
+    plot_2d_frame = tk.Frame(character_plot_frame)
+    plot_2d_frame.grid(row=0, column=0, sticky="nsew")
+
+    # Create a matplotlib figure for 2D plotting
+    fig_2d = plt.figure(figsize=(10, 8))
+    ax_2d = fig_2d.add_subplot(111)
+    ax_2d.set_xlim(400, 0)  # X-axis limits (left to right)
+    ax_2d.set_ylim(-200, 200)  # Y-axis limits (top to bottom)
+    ax_2d.set_xlabel('X')
+    ax_2d.set_ylabel('Y')
+    ax_2d.set_title('2D Hermite Curve')
+    line_2d, = ax_2d.plot([], [], 'b-', label='Trajectory')  # Line for the trajectory
+    point_2d, = ax_2d.plot([], [], 'ro')  # Point for the current position
+    ax_2d.legend()
+    canvas_2d = FigureCanvasTkAgg(fig_2d, master=plot_2d_frame)
+    canvas_2d.get_tk_widget().pack(fill="both", expand=True)
+
+    # Function to update the 2D plot
+    def update_2d_plot(character = characters[0]):
+        """
+        Update the 2D plot with the strokes and largest fitting circles for the first character.
+        """
+        global characters, graphics_data
+
+        # Clear the plot
+        ax_2d.clear()
+
+        # Load the character data
+        data = next((entry for entry in graphics_data if entry['character'] == character), None)
+        if not data:
+            print(f"Character '{character}' not found in graphics data.")
+            return
+
+        strokes = data['strokes']
+        medians = data['medians']
+
+        # Initialize a cumulative binary array
+        cumulative_binary_array = np.zeros((1024, 1024), dtype=np.uint8)
+
+        for i, stroke in enumerate(strokes):
+            binary_array = create_binary_array(stroke, 300)
+            cumulative_binary_array = np.logical_or(cumulative_binary_array, binary_array)
+
+            # Get the median points for the current stroke
+            median_points = medians[i]
+            median_points = [(1024 - point[0], point[1] + 124) for point in median_points]
+
+            # Find the largest fitting circles for the median points
+            largest_circles = largest_fitting_circle(binary_array, median_points)
+
+            # Draw circles for the largest fitting circles
+            for (x, y, radius) in largest_circles:
+                if radius > 0:
+                    circle = plt.Circle((x, y), radius, color='red', fill=False)
+                    ax_2d.add_artist(circle)
+
+        # Plot the cumulative binary array
+        ax_2d.imshow(cumulative_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
+        ax_2d.set_xlim(1024, 0)
+        ax_2d.set_ylim(0, 1024)
+        ax_2d.set_aspect('equal', adjustable='box')
+        
+        # Redraw the canvas
+        canvas_2d.draw()
+    
+    # Update the 2D plot initially
+    update_2d_plot()
+
+    # Character selection dropdown
+    character_var = tk.StringVar(root)
+    character_var.set(characters[0])  # Set the default value to the first character
+    
+    # Configure the font size for the dropdown options
+    root.option_add("*TMenubutton*Font", subheader_font)  # Set the font for the dropdown button
+    root.option_add("*Menu*Font", ("TkDefaultFont", 20))  # Set the font for the dropdown options
+
+    character_menu = tk.OptionMenu(character_plot_frame, character_var, *characters, command=lambda value: update_2d_plot(value))
+    character_menu.config(font=subheader_font)
+    character_menu.grid(row=1, column=0, sticky="ew", padx=10, pady=10)
+
+    # Trajectory plot frame
+    trajectory_frame = tk.Frame(root)
+    trajectory_frame.grid(row=1, column=2, sticky="nsew")
 
     # Plot 3D
-    plot_frame = tk.Frame(root)
-    plot_frame.grid(row=0, column=1, sticky="nsew")
+    plot_3d_frame = tk.Frame(trajectory_frame)
+    plot_3d_frame.grid(row=0, column=0, columnspan=2, sticky="nsew")
+
     fig = plt.figure(figsize=(10, 8))
     ax = fig.add_subplot(111, projection='3d')
-    line, = ax.plot([], [], [], 'b-', label='Hermite Curve')
+    line, = ax.plot([], [], [], 'b-', label='Trajectory')
     point, = ax.plot([], [], [], 'ro')  # Current point
     ax.set_xlim(400, 0)
     ax.set_ylim(-200, 200)
@@ -970,157 +1141,10 @@ def create_ui():
     ax.set_ylabel('Y')
     ax.set_zlabel('Z')
     ax.set_title('3D Hermite Curve')
-    canvas = FigureCanvasTkAgg(fig, master=plot_frame)
+    canvas = FigureCanvasTkAgg(fig, master=plot_3d_frame)
     canvas.get_tk_widget().pack(fill="both", expand=True)
 
-    # Basic buttons
-    button_frame = tk.Frame(root)
-    button_frame.grid(row=1, column=0, sticky="nsew")
-
-    def emergency():
-        global is_emergency
-        is_emergency = True
-
-    def reset_emergency():
-        global is_emergency
-        is_emergency = False
-
-    emergency_button = tk.Button(button_frame, text="Emergency", command=lambda: emergency(), font=default_font)
-    emergency_button.pack(fill="x")
-
-    # Mode frame
-    mode_frame = tk.Frame(button_frame)
-    mode_frame.pack(fill="x")
-
-    mode_label = tk.Label(mode_frame, text="Mode: manual", font=default_font)
-    mode_label.grid(row=0, column=0, columnspan=7)
-
-    manual_mode_button = tk.Button(mode_frame, text="Manual", command=lambda: update_mode("manual"), font=default_font)
-    manual_mode_button.grid(row=1, column=0)
-    hermite_mode_button = tk.Button(mode_frame, text="Hermite", command=lambda: update_mode("hermite_test"), font=default_font)
-    hermite_mode_button.grid(row=1, column=1)
-    character_mode_button = tk.Button(mode_frame, text="Character", command=lambda: update_mode("character_test"), font=default_font)
-    character_mode_button.grid(row=1, column=2)
-    word_mode_button = tk.Button(mode_frame, text="Fai Chun", command=lambda: update_mode("words_test"), font=default_font)
-    word_mode_button.grid(row=1, column=3)
-    calibration_button = tk.Button(mode_frame, text="Calibrate", command=lambda: update_mode("paper_height_calibration"), font=default_font)
-    calibration_button.grid(row=1, column=4)
-    character_3d_mode_button = tk.Button(mode_frame, text="Character 3D", command=lambda: update_mode("character_3d_test"), font=default_font)
-    character_3d_mode_button.grid(row=1, column=5)
-    word_3d_mode_button = tk.Button(mode_frame, text="Fai Chun 3D", command=lambda: update_mode("words_3d_test"), font=default_font)
-    word_3d_mode_button.grid(row=1, column=6)
-
-    # XYZ and angle control buttons
-    control_frame = tk.Frame(button_frame)
-    control_frame.pack(fill="x")
-
-    def start_update(var_name, delta):
-        if var_name != 'paper_height':
-            update_mode("manual")
-        def update():
-            global x, y, z, paper_height, angle, claw, end_program
-            if var_name == 'x':
-                x += delta
-            elif var_name == 'y':
-                y += delta
-            elif var_name == 'z':
-                z += delta
-            elif var_name == 'paper_height':
-                paper_height += delta
-            elif var_name == 'angle':
-                angle += delta
-            elif var_name == 'claw':
-                claw += delta
-            if holding[var_name]:
-                if not end_program:
-                    root.after(20, update)  # Adjust the interval as needed
-        holding[var_name] = True
-        update()
-
-    def stop_update(var_name):
-        holding[var_name] = False
-
-    holding = {'x': False, 'y': False, 'z': False, 'paper_height': False, 'angle': False, 'claw': False}
-
-    def create_button(frame, text, var_name, delta, row, column):
-        button = tk.Button(frame, text=text, font=default_font)
-        button.grid(row=row, column=column)
-        button.bind("<ButtonPress>", lambda event: start_update(var_name, delta))
-        button.bind("<ButtonRelease>", lambda event: stop_update(var_name))
-
-    create_button(control_frame, "X+", 'x', 1, 0, 0)
-    x_label = tk.Label(control_frame, text=f"X: {x:.2f}", font=default_font)
-    x_label.grid(row=0, column=1)
-    create_button(control_frame, "X-", 'x', -1, 0, 2)
-
-    create_button(control_frame, "Y+", 'y', 1, 1, 0)
-    y_label = tk.Label(control_frame, text=f"Y: {y:.2f}", font=default_font)
-    y_label.grid(row=1, column=1)
-    create_button(control_frame, "Y-", 'y', -1, 1, 2)
-
-    create_button(control_frame, "Z+", 'z', 1, 2, 0)
-    z_label = tk.Label(control_frame, text=f"Z: {z:.2f}", font=default_font)
-    z_label.grid(row=2, column=1)
-    create_button(control_frame, "Z-", 'z', -1, 2, 2)
-
-    create_button(control_frame, "Height+", 'paper_height', 0.1, 3, 0)
-    paper_height_label = tk.Label(control_frame, text=f"Paper Height: {paper_height:.2f}", font=default_font)
-    paper_height_label.grid(row=3, column=1)
-    create_button(control_frame, "Height-", 'paper_height', -0.1, 3, 2)
-
-    create_button(control_frame, "Angle+", 'angle', 0.3, 4, 0)
-    angle_label = tk.Label(control_frame, text=f"Angle: {angle:.2f}", font=default_font)
-    angle_label.grid(row=4, column=1)
-    create_button(control_frame, "Angle-", 'angle', -0.3, 4, 2)
-
-    create_button(control_frame, "Claw Open", 'claw', -0.5, 5, 0)
-    claw_label = tk.Label(control_frame, text=f"Claw: {claw:.2f}", font=default_font)
-    claw_label.grid(row=5, column=1)
-    create_button(control_frame, "Claw Close", 'claw', 0.5, 5, 2)
     
-    reset_emergency_button = tk.Button(button_frame, text="Reset Emergency", command=lambda: reset_emergency(), font=default_font)
-    reset_emergency_button.pack(fill="x")
-
-    # Fai Chun buttons and textbox
-    fai_chun_frame = tk.Frame(root)
-    fai_chun_frame.grid(row=1, column=1, sticky="nsew")
-
-    characters_label = tk.Label(fai_chun_frame, text=f"Characters: {characters}", font=default_font)
-    characters_label.grid(row=0, column=0, columnspan=5, sticky="w")
-
-    # Set the fai chun font size
-    fai_chun_font = tkFont.Font(family="KaiTi", size=48)  # Adjust size as needed
-
-    # Update the buttons here with appropriate width and height
-    tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="恭\n喜\n發\n財", command=lambda: update_characters('恭喜發財'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=1, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('大吉大利'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=2, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
-
-    custom_characters_label = tk.Label(fai_chun_frame, text="Custom Characters:", font=default_font)
-    custom_characters_label.grid(row=2, column=0, columnspan=5)
-    custom_characters_entry = tk.Entry(fai_chun_frame, font=default_font)
-    custom_characters_entry.grid(row=3, column=0, columnspan=5)
-    custom_characters_button = tk.Button(fai_chun_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()), font=default_font)
-    custom_characters_button.grid(row=4, column=0, columnspan=5)
-
-    def update_labels():
-        global x, y, z, paper_height, angle, claw, mode, characters, end_program
-        x_label.config(text=f"X: {x:.2f}")
-        y_label.config(text=f"Y: {y:.2f}")
-        z_label.config(text=f"Z: {z:.2f}")
-        paper_height_label.config(text=f"Height: {paper_height:.2f}")
-        angle_label.config(text=f"Angle: {angle:.2f}")
-        claw_label.config(text=f"Claw: {claw:.2f}")
-        mode_label.config(text=f"Mode: {mode}")
-        characters_label.config(text=f"Characters: {characters}")
-        if not end_program:
-            root.after(20, update_labels)  # Schedule the function to be called again after 20ms
-
-    # Start the label update loop
-    update_labels()
-
     def plot_3d(ax, line, point):
         trajectory = []
 
@@ -1144,23 +1168,202 @@ def create_ui():
     # Start the animation
     ani = plot_3d(ax, line, point)
 
-    def update_camera_feed_gui():
-        global img_tk, root, end_program
-        # Update the label with the new image
-        camera_feed.config(image=img_tk)
-        camera_feed.image = img_tk
+    reboot_robotic_arm_button = tk.Button(
+        trajectory_frame,
+        text="Reboot Robotic Arm",
+        command=lambda: globals().__setitem__('reboot_output_json_flag', True),
+        font=default_font,
+        bg="red",
+        fg="white"
+    )
+    reboot_robotic_arm_button.grid(row=1, column=0, sticky="ew", padx=10, pady=10)
 
-        # Schedule the function to be called again after 20ms
+    clear_trajectory_button = tk.Button(
+        trajectory_frame,
+        text="Clear Trajectory",
+        command=lambda: globals().__setitem__('clear_trajectory_flag', True),
+        font=default_font,
+        bg="yellow",
+        fg="black"
+    )
+    clear_trajectory_button.grid(row=1, column=1, sticky="ew", padx=10, pady=10)
+
+    # Calibrate frame
+    calibrate_frame = tk.Frame(root)
+    calibrate_frame.grid(row=2, column=0, sticky="nsew")
+
+    calibration_button = tk.Button(calibrate_frame, text="Auto Calibrate with Camera", command=lambda: update_mode("paper_height_calibration"), font=default_font)
+    calibration_button.grid(row=0, column=0, columnspan=3, sticky="nesw")
+
+    increase_paper_height_button = tk.Button(calibrate_frame, text="+", command=lambda: globals().__setitem__('paper_height', min(paper_height + 1, 100)), font=default_font)
+    increase_paper_height_button.grid(row=1, column=0, padx=10, pady=10, sticky="ew")
+    paper_height_label = tk.Label(calibrate_frame, text=f"Paper Height: {paper_height:.2f}", font=subheader_font)
+    paper_height_label.grid(row=1, column=1, pady=10)
+    decrease_paper_height_button = tk.Button(calibrate_frame, text="-", command=lambda: globals().__setitem__('paper_height', max(paper_height - 1, 20)), font=default_font)
+    decrease_paper_height_button.grid(row=1, column=2, padx=10, pady=10, sticky="ew")
+
+    manual_frame_label = tk.Label(calibrate_frame, text="Manual Control Buttons:", font=subheader_font)
+    manual_frame_label.grid(row=2, column=0, columnspan=3, pady=10)
+
+    # XYZ and angle control buttons
+    manual_frame = tk.Frame(calibrate_frame)
+    manual_frame.grid(row=3, column=0, columnspan=3)
+
+    def start_update(var_name, delta):
+        def update():
+            global x, y, z, paper_height, angle, claw, end_program
+            if var_name == 'x':
+                x += delta
+            elif var_name == 'y':
+                y += delta
+            elif var_name == 'z':
+                z += delta
+            elif var_name == 'angle':
+                angle += delta
+            elif var_name == 'claw':
+                claw += delta
+            if holding[var_name]:
+                if not end_program:
+                    root.after(20, update)  # Adjust the interval as needed
+        holding[var_name] = True
+        update()
+
+    def stop_update(var_name):
+        holding[var_name] = False
+
+    holding = {'x': False, 'y': False, 'z': False, 'angle': False, 'claw': False}
+
+    def create_button(frame, text, var_name, delta, row, column):
+        button = tk.Button(frame, text=text, font=default_font)
+        button.grid(row=row, column=column, sticky="nesw")
+        button.bind("<ButtonPress>", lambda event: start_update(var_name, delta))
+        button.bind("<ButtonRelease>", lambda event: stop_update(var_name))
+
+    create_button(manual_frame, "X+", 'x', 1, 0, 0)
+    x_label = tk.Label(manual_frame, text=f"X: {x:.2f}", font=default_font)
+    x_label.grid(row=0, column=1, sticky="nesw")
+    create_button(manual_frame, "X-", 'x', -1, 0, 2)
+
+    create_button(manual_frame, "Y+", 'y', 1, 1, 0)
+    y_label = tk.Label(manual_frame, text=f"Y: {y:.2f}", font=default_font)
+    y_label.grid(row=1, column=1, sticky="nesw")
+    create_button(manual_frame, "Y-", 'y', -1, 1, 2)
+
+    create_button(manual_frame, "Z+", 'z', 1, 2, 0)
+    z_label = tk.Label(manual_frame, text=f"Z: {z:.2f}", font=default_font)
+    z_label.grid(row=2, column=1, sticky="nesw")
+    create_button(manual_frame, "Z-", 'z', -1, 2, 2)
+
+    create_button(manual_frame, "Angle+", 'angle', 0.3, 3, 0)
+    angle_label = tk.Label(manual_frame, text=f"Angle: {angle:.2f}", font=default_font)
+    angle_label.grid(row=3, column=1, sticky="nesw")
+    create_button(manual_frame, "Angle-", 'angle', -0.3, 3, 2)
+
+    create_button(manual_frame, "Claw Open", 'claw', -0.5, 4, 0)
+    claw_label = tk.Label(manual_frame, text=f"Claw: {claw:.2f}", font=default_font)
+    claw_label.grid(row=4, column=1, sticky="nesw")
+    create_button(manual_frame, "Claw Close", 'claw', 0.5, 4, 2)
+    
+    # Fai Chun buttons and textbox
+    fai_chun_frame = tk.Frame(root)
+    fai_chun_frame.grid(row=2, column=1, sticky="nsew")
+
+    characters_label = tk.Label(fai_chun_frame, text=f"Characters: {characters}", font=subheader_font)
+    characters_label.grid(row=0, column=0, columnspan=5, sticky="w")
+
+    # Set the fai chun font size
+    fai_chun_font = tkFont.Font(family="KaiTi", size=48)  # Adjust size as needed
+
+    # Update the buttons here with appropriate width and height
+    tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="恭\n喜\n發\n財", command=lambda: update_characters('恭喜發財'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=1, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('大吉大利'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=2, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
+
+    custom_character_frame = tk.Frame(fai_chun_frame)  # Create a frame for custom characters
+    custom_character_frame.grid(row=2, column=0, columnspan=5, pady=(10, 0), sticky="nsew")
+    custom_characters_label = tk.Label(custom_character_frame, text="Custom Characters:", font=default_font)
+    custom_characters_label.grid(row=0, column=0, sticky="w")  # Align to the left of the frame
+    custom_characters_entry = tk.Entry(custom_character_frame, font=default_font)
+    custom_characters_entry.grid(row=0, column=1)
+    custom_characters_button = tk.Button(custom_character_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()), font=default_font)
+    custom_characters_button.grid(row=0, column=2, sticky="e")
+
+    # Mode frame
+    mode_frame = tk.Frame(root)
+    mode_frame.grid(row=2, column=2, sticky="nsew")
+    
+    emergency_button = tk.Button(mode_frame, text="Emergency Stop", command=lambda: globals().__setitem__('is_emergency', True), font=subheader_font)
+    emergency_button.grid(row=0, column=0, columnspan=4, sticky="nesw")
+
+    mode_label = tk.Label(mode_frame, text="Current mode: manual", font=subheader_font)
+    mode_label.grid(row=1, column=0, columnspan=4, sticky="nesw")
+
+    manual_control_label = tk.Label(mode_frame, text="Manual Control: ", font=default_font)
+    manual_control_label.grid(row=2, column=0, sticky="w")
+    manual_mode_button = tk.Button(mode_frame, text="Manual Control Mode", command=lambda: update_mode("manual"), font=default_font)
+    manual_mode_button.grid(row=2, column=1, columnspan=3, sticky="nesw")  # Span across 3 columns for better visibility
+
+    reset_label = tk.Label(mode_frame, text="Back to Start: ", font=default_font)
+    reset_label.grid(row=3, column=0, sticky="w")
+    straight_mode_button = tk.Button(mode_frame, text="Straight Line", command=lambda: update_mode("straight_line_test"), font=default_font)
+    straight_mode_button.grid(row=3, column=1, sticky="nesw")  # Span across 1 column for better visibility
+    hermite_mode_button = tk.Button(mode_frame, text="Hermite Curve", command=lambda: update_mode("hermite_test"), font=default_font)
+    hermite_mode_button.grid(row=3, column=2, columnspan=2, sticky="nesw")  # Span across 2 columns for better visibility
+
+    character_label = tk.Label(mode_frame, text="Write 1 Character: ", font=default_font)
+    character_label.grid(row=4, column=0, sticky="w")
+    character_straight_mode_button = tk.Button(mode_frame, text="Straight Lines", command=lambda: update_mode("character_straight_test"), font=default_font)
+    character_straight_mode_button.grid(row=4, column=1, sticky="nesw") 
+    character_mode_button = tk.Button(mode_frame, text="2D Splines", command=lambda: update_mode("character_test"), font=default_font)
+    character_mode_button.grid(row=4, column=2, sticky="nesw")
+    character_3d_mode_button = tk.Button(mode_frame, text="3D Splines", command=lambda: update_mode("character_3d_test"), font=default_font)
+    character_3d_mode_button.grid(row=4, column=3, sticky="nesw")
+
+    fai_chun_label = tk.Label(mode_frame, text="Write Fai Chun: ", font=default_font)
+    fai_chun_label.grid(row=5, column=0, sticky="w")
+    word_straight_mode_button = tk.Button(mode_frame, text="Straight Lines", command=lambda: update_mode("words_straight_test"), font=default_font)
+    word_straight_mode_button.grid(row=5, column=1, sticky="nesw")
+    word_mode_button = tk.Button(mode_frame, text="2D Splines", command=lambda: update_mode("words_test"), font=default_font)
+    word_mode_button.grid(row=5, column=2, sticky="nesw")
+    word_3d_mode_button = tk.Button(mode_frame, text="3D Splines", command=lambda: update_mode("words_3d_test"), font=default_font)
+    word_3d_mode_button.grid(row=5, column=3, sticky="nesw")
+
+    reset_emergency_button = tk.Button(mode_frame, text="Reset Emergency", command=lambda: globals().__setitem__('is_emergency', False), font=subheader_font)
+    reset_emergency_button.grid(row=6, column=0, columnspan=4, pady=(10, 0), sticky="nesw")  # Place it below the mode buttons
+
+    def update_labels():
+        global x, y, z, paper_height, angle, claw, mode, characters, end_program
+        paper_height_label.config(text=f"Height: {paper_height:.2f}")
+        
+        x_label.config(text=f"X: {x:.2f}")
+        y_label.config(text=f"Y: {y:.2f}")
+        z_label.config(text=f"Z: {z:.2f}")
+        angle_label.config(text=f"Angle: {angle:.2f}")
+        claw_label.config(text=f"Claw: {claw:.2f}")
+        
+        mode_label.config(text=f"Mode: {mode}")
+        
+        # Check if the text in label is equals to characters, if not then update the characters label
+        if characters_label.cget("text") != f"Characters: {characters}":
+            characters_label.config(text=f"Characters: {characters}")
+            character_var.set(characters[0])  # Ensure the dropdown reflects the first character in the list
+            update_2d_plot(character_var.get())  # Update the 2D plot for the current character
+            character_menu['menu'].delete(0, 'end')  # Clear the existing menu items
+            for char in characters:
+                character_menu['menu'].add_command(label=char, command=lambda value=char: character_var.set(value) or update_2d_plot(value))
+        
         if not end_program:
-            root.after(20, update_camera_feed_gui)
+            root.after(20, update_labels)  # Schedule the function to be called again after 20ms
 
-    # Start the camera feed update loop
-    update_camera_feed_gui()
+    # Start the label update loop
+    update_labels()
 
     def check_end_program():
         """Periodically check if the program should terminate."""
         if end_program:
-            print("Terminating program through ESC...")
+            print("Terminating program through check_end_program()...")
             root.after(0, root.quit)  # Exit the tkinter main loop
         else:
             root.after(100, check_end_program)  # Check again after 100ms
@@ -1168,24 +1371,9 @@ def create_ui():
     # Start the end program check loop
     check_end_program()
 
-    try:
-        root.mainloop()  # Start the tkinter main loop
-    except KeyboardInterrupt:
-        signal_handler(None, None)  # Handle Ctrl+C during the main loop
-
-
-import signal
-
-# Signal handler for clean termination
-def signal_handler(sig, frame):
-    global end_program, root
-    print("Terminating program... abc")
-    end_program = True  # Signal all threads to stop
-    if root:
-        root.after(0, root.quit)  # Exit the tkinter main loop
-
-# Register the signal handler for Ctrl+C
-signal.signal(signal.SIGINT, signal_handler)
+    root.mainloop()  # Start the tkinter main loop
+    
+    print("UI thread terminated.")  # This will print when the tkinter main loop exits
 
 # Main program
 if __name__ == "__main__":
