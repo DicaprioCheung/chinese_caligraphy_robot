@@ -171,10 +171,21 @@ def update_characters(new_characters):
 
 def keyboard_input():
     global x, y, z, paper_height, angle, claw, is_emergency, end_program, take_picture
+    
+    turn_off_keyboard_input = False
     try:
         while True:
             if end_program:
                 break
+
+            if keyboard.is_pressed('f5'):
+                turn_off_keyboard_input = not turn_off_keyboard_input
+                print(f"Keyboard input handling {'disabled' if turn_off_keyboard_input else 'enabled'}.")
+
+            if turn_off_keyboard_input:
+                # If we are in emergency mode, skip keyboard input handling
+                time.sleep(0.02)
+                continue
 
             if keyboard.is_pressed(' '):
                 is_emergency = True
@@ -288,6 +299,8 @@ def main_control_thread():
         DELAY = 20
         STRAIGHT_DELAY = 20
         LIFT_UP_HEIGHT = 50
+
+        start_time = 0
 
         def find_strokes(character, char_x, char_y, size=100):
             global paper_height, graphics_data
@@ -666,6 +679,7 @@ def main_control_thread():
                         update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
+                    start_time = time.time()  # Start the timer for delay
 
                 if character_run(): # if the character is finished
                     # final lift up the pen from paper
@@ -677,6 +691,7 @@ def main_control_thread():
                         [0, 0, 0]
                     )
                     time.sleep(0.02)
+                    print(f"Finished writing character '{character}' in {time.time() - start_time:.2f} seconds using 2D Spline.")
                     continue
             elif mode == "3D Spline write Character":
                 if mode_init_do_once:
@@ -686,6 +701,7 @@ def main_control_thread():
                         update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
+                    start_time = time.time()  # Start the timer for delay
                 
                 finished_char, temp_p0, temp_v0 = character_3d_run()
                 if finished_char: # if the character is finished
@@ -698,6 +714,7 @@ def main_control_thread():
                         [0, 0, 0]
                     )
                     time.sleep(0.02)
+                    print(f"Finished writing character '{character}' in {time.time() - start_time:.2f} seconds using 3D Spline.")
                     continue
             elif mode == 'character_straight_test':
                 if mode_init_do_once:
@@ -707,6 +724,7 @@ def main_control_thread():
                         update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
+                    start_time = time.time()  # Start the timer for delay
 
                 if character_straight_run(): # if the character is finished
                     mode = "Straight Line back to start"
@@ -715,6 +733,7 @@ def main_control_thread():
                         [x, y, paper_height + LIFT_UP_HEIGHT]
                     )
                     time.sleep(0.02)
+                    print(f"Finished writing character '{character}' in {time.time() - start_time:.2f} seconds using Straight Line.")
                     continue
             elif mode == "2D Spline write Fai Chun":
                 if mode_init_do_once:
@@ -729,6 +748,7 @@ def main_control_thread():
                         update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
+                    start_time = time.time()  # Start the timer for delay
 
                 if character_run(): # if the character is finished
                     character_index += 1 # go to next character
@@ -742,6 +762,7 @@ def main_control_thread():
                             [0, 0, 0]
                         )
                         time.sleep(0.02)
+                        print(f"Finished writing Fai Chun {characters} in {time.time() - start_time:.2f} seconds using 2D Spline.")
                         continue
                     
                     character = characters[character_index]
@@ -765,6 +786,7 @@ def main_control_thread():
                         update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
+                    start_time = time.time()  # Start the timer for delay
 
                 finished_char, temp_p0, temp_v0 = character_3d_run()
                 if finished_char: # if the character is finished
@@ -778,6 +800,8 @@ def main_control_thread():
                             [277.5104065, -13.75, 276.5822754],
                             [0, 0, 0]
                         )
+                        time.sleep(0.02)
+                        print(f"Finished writing Fai Chun {characters} in {time.time() - start_time:.2f} seconds using 3D Spline.")
                         continue
                     
                     character = characters[character_index]
@@ -800,6 +824,7 @@ def main_control_thread():
                         update_mode("Manual Control")
                         time.sleep(0.02)
                         continue
+                    start_time = time.time()  # Start the timer for delay
 
                 if character_straight_run(): # if the character is finished
                     character_index += 1 # go to next character
@@ -810,6 +835,7 @@ def main_control_thread():
                             [x, y, paper_height + LIFT_UP_HEIGHT]
                         )
                         time.sleep(0.02)
+                        print(f"Finished writing Fai Chun {characters} in {time.time() - start_time:.2f} seconds using Straight Line.")
                         continue
                     
                     character = characters[character_index]
