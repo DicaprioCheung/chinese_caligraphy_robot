@@ -48,6 +48,7 @@ is_emergency = False # Global Flag for emergency stop of robotic arm
 mode = "Manual Control"
 mode_init_do_once = False
 characters = '大吉大利' # '出入平安' '恭喜發財' '大吉大利' '萬事如意' '心想事成' '步步高升' '財源廣進' '福如東海' '壽比南山' '年年有餘' '笑口常開' '吉祥如意' '龍馬精神' '青春常駐' '福壽雙全' '福星高照' '福祿雙全' '福祿壽喜' '福祿壽星' '福祿壽禧'
+write_char_index = 0
 
 # Some global variables for controlling the robotic arm's position and state
 x = 277.5104065
@@ -58,6 +59,8 @@ claw = 250
 
 paper_height = 73
 PEN_LIFT_VELOCITY = 200
+PEN_LIFT_HORIZONTAL_VELOCITY = 100
+PEN_LIFT_VELOCITY_3D = 300
 PEN_SPEED = 1.0
 STRAIGHT_PEN_SPEED = 1.0
 
@@ -293,7 +296,7 @@ def keyboard_input():
         end_program = True
 
 def main_control_thread():
-    global x, y, z, paper_height, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters, image_class
+    global x, y, z, paper_height, angle, claw, is_emergency, end_program, mode, mode_init_do_once, characters, write_char_index, image_class
 
     try:
         p0 = [x, y, z]
@@ -477,9 +480,9 @@ def main_control_thread():
 
             hermite_curve_init(
                 [x, y, z] if _temp_p0 is None else _temp_p0,  # Use provided temp p0 if available
-                [0, 0, PEN_LIFT_VELOCITY] if _temp_v0 is None else _temp_v0,  # Use provided temp v0 if available
+                [0, 0, PEN_LIFT_VELOCITY_3D] if _temp_v0 is None else _temp_v0,  # Use provided temp v0 if available
                 strokes[stroke_index][median_index],
-                [0, 0, -PEN_LIFT_VELOCITY]
+                [0, 0, -PEN_LIFT_VELOCITY_3D]
             )
             is_on_paper = False
             delay = DELAY
@@ -501,19 +504,19 @@ def main_control_thread():
                         # last lift up
                         last_v1 = np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1]) - np.array(strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 2])
                         normalized_last_v1 = last_v1 / np.linalg.norm(last_v1)
-                        this_v0 = normalized_last_v1 * PEN_LIFT_VELOCITY
+                        this_v0 = normalized_last_v1 * PEN_LIFT_HORIZONTAL_VELOCITY
                         # this_v0[2] = PEN_LIFT_VELOCITY
                         
                         return True, strokes[len(strokes)-1][len(strokes[len(strokes)-1]) - 1], this_v0
                     else:
                         # lift up and go to next stroke
                         last_v1 = np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1]) - np.array(strokes[stroke_index-1][len(strokes[stroke_index-1]) - 2])
-                        last_v1 = last_v1 / np.linalg.norm(last_v1) * PEN_LIFT_VELOCITY
+                        last_v1 = last_v1 / np.linalg.norm(last_v1) * PEN_LIFT_HORIZONTAL_VELOCITY
                         hermite_curve_init(
                             strokes[stroke_index-1][len(strokes[stroke_index-1]) - 1],
                             last_v1.tolist(),
                             strokes[stroke_index][median_index],
-                            [0, 0, -PEN_LIFT_VELOCITY]
+                            [0, 0, -PEN_LIFT_VELOCITY_3D]
                         )
                         delay = DELAY
                 else:
@@ -675,7 +678,9 @@ def main_control_thread():
             elif mode == "2D Spline write Character":
                 if mode_init_do_once:
                     mode_init_do_once = False
-                    character = characters[0]
+                    character = characters[write_char_index]
+                    char_x = 250
+                    char_y = 50 - 90 * write_char_index
                     if not character_init(character, char_x, char_y):
                         update_mode("Manual Control")
                         time.sleep(0.02)
@@ -697,7 +702,9 @@ def main_control_thread():
             elif mode == "3D Spline write Character":
                 if mode_init_do_once:
                     mode_init_do_once = False
-                    character = characters[0]
+                    character = characters[write_char_index]
+                    char_x = 250
+                    char_y = 50 - 90 * write_char_index
                     if not character_3d_init(character, char_x, char_y):
                         update_mode("Manual Control")
                         time.sleep(0.02)
@@ -717,10 +724,12 @@ def main_control_thread():
                     time.sleep(0.02)
                     print(f"Finished writing character '{character}' in {time.time() - start_time:.2f} seconds using 3D Spline.")
                     continue
-            elif mode == 'character_straight_test':
+            elif mode == "Straight Line write Character":
                 if mode_init_do_once:
                     mode_init_do_once = False
-                    character = characters[0]
+                    character = characters[write_char_index]
+                    char_x = 250
+                    char_y = 50 - 90 * write_char_index
                     if not character_straight_init(character, char_x, char_y):
                         update_mode("Manual Control")
                         time.sleep(0.02)
@@ -972,7 +981,7 @@ def update_camera_feed():
     print("Camera feed thread terminated.")
 
 def create_ui():
-    global camera_feed, root, img_tk
+    global camera_feed, root, img_tk, write_char_index
     root = tk.Tk()
     root.title("Chinese Calligraphy Robot")
     root.geometry("2880x1800")  # Set the initial size of the window
@@ -1158,7 +1167,7 @@ def create_ui():
     canvas_2d.get_tk_widget().pack(fill="both", expand=True)
 
     # Function to update the 2D plot
-    def update_2d_plot(character = characters[0]):
+    def update_2d_plot(character = characters[write_char_index]):
         """
         Update the 2D plot with the strokes and largest fitting circles for the first character.
         """
@@ -1242,13 +1251,25 @@ def create_ui():
     character_var = tk.StringVar(root)
     character_var.set(characters[0])  # Set the default value to the first character
     
-    # Configure the font size for the dropdown options
-    root.option_add("*TMenubutton*Font", subheader_font)  # Set the font for the dropdown button
-    root.option_add("*Menu*Font", ("TkDefaultFont", 20))  # Set the font for the dropdown options
+    # Configure the style for the Combobox
+    root.option_add("*TCombobox*Font", subheader_font)  # Set the font for the dropdown button
+    
+    character_combobox = ttk.Combobox(
+        character_plot_frame,
+        textvariable=character_var,
+        values=list(characters),
+        font=default_font
+    )
+    character_combobox.grid(row=2, column=2, sticky="ew", padx=10, pady=10)
 
-    character_menu = tk.OptionMenu(character_plot_frame, character_var, *characters, command=lambda value: update_2d_plot(value))
-    character_menu.config(font=subheader_font)
-    character_menu.grid(row=2, column=2, sticky="ew", padx=10, pady=10)
+    # Set the default value
+    character_combobox.current(0)  # Set the first character as the default
+
+    # Bind the Combobox selection event
+    character_combobox.bind(
+        "<<ComboboxSelected>>",
+        lambda event: (globals().__setitem__('write_char_index', character_combobox.current()) or update_2d_plot(character_combobox.get()))
+    )
 
     # Fai Chun buttons and textbox
     characters_label = tk.Label(character_plot_frame, text=f"Characters: {characters}", font=subheader_font)
@@ -1402,7 +1423,7 @@ def create_ui():
     reset_emergency_button.grid(row=9, column=0, columnspan=4, sticky="nesw", padx=10, pady=10)  # Place it below the mode buttons
 
     def update_labels():
-        global x, y, z, paper_height, angle, claw, mode, characters, end_program, image_class
+        global x, y, z, paper_height, angle, claw, mode, characters, end_program, image_class, write_char_index
         paper_height_label.config(text=f"Paper Height: {paper_height:.2f}")
 
         class_label.config(text=f"{image_class}")  # Update the class label based on the camera feed
@@ -1418,11 +1439,11 @@ def create_ui():
         # Check if the text in label is equals to characters, if not then update the characters label
         if characters_label.cget("text") != f"Characters: {characters}":
             characters_label.config(text=f"Characters: {characters}")
-            character_var.set(characters[0])  # Ensure the dropdown reflects the first character in the list
+            character_var.set(characters[write_char_index])  # Ensure the dropdown reflects the first character in the list
             update_2d_plot(character_var.get())  # Update the 2D plot for the current character
-            character_menu['menu'].delete(0, 'end')  # Clear the existing menu items
-            for char in characters:
-                character_menu['menu'].add_command(label=char, command=lambda value=char: character_var.set(value) or update_2d_plot(value))
+            character_combobox['values'] = list(characters)  # Update the dropdown options
+            character_combobox.set(characters[write_char_index])  # Set the first character as the default
+
         
         if end_program:
             print("Terminating program through check_end_program()...")
