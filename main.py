@@ -13,6 +13,7 @@ from tkinter import ttk
 from tkinter import messagebox
 import tkinter.font as tkFont
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import matplotlib.colors as mcolors
 import traceback
 from scipy.ndimage import distance_transform_edt
 import svgpathtools
@@ -64,6 +65,23 @@ graphics_data = None
 with open('graphics.txt', 'r', encoding='utf-8') as file:
     graphics_data = [json.loads(line) for line in file]
 
+# all inputs are 3d 
+def hermite_curve(p0, v0, p1, v1, t):
+    t = np.array(t).reshape(-1, 1)  # Ensure t is a numpy array and reshape to (n, 1)
+    h00 = 2 * t**3 - 3 * t**2 + 1
+    h10 = t**3 - 2 * t**2 + t
+    h01 = -2 * t**3 + 3 * t**2
+    h11 = t**3 - t**2
+
+    p0, p1, v0, v1 = map(np.array, (p0, p1, v0, v1))  # Ensure points and tangents are numpy arrays
+    p0 = p0.reshape(1, -1)
+    p1 = p1.reshape(1, -1)
+    v0 = v0.reshape(1, -1)
+    v1 = v1.reshape(1, -1)
+
+    curve = h00 * p0 + h10 * v0 + h01 * p1 + h11 * v1
+    return curve
+    
 # Function to create a binary array from SVG stroke
 def create_binary_array(stroke, num=100):
     binary_array = np.zeros((1024, 1024), dtype=np.uint8)
@@ -330,23 +348,6 @@ def main_control_thread():
                         output_strokes.append(processed_stroke)
                     return output_strokes
             return None
-
-        # all inputs are 3d 
-        def hermite_curve(p0, v0, p1, v1, t):
-            t = np.array(t).reshape(-1, 1)  # Ensure t is a numpy array and reshape to (n, 1)
-            h00 = 2 * t**3 - 3 * t**2 + 1
-            h10 = t**3 - 2 * t**2 + t
-            h01 = -2 * t**3 + 3 * t**2
-            h11 = t**3 - t**2
-
-            p0, p1, v0, v1 = map(np.array, (p0, p1, v0, v1))  # Ensure points and tangents are numpy arrays
-            p0 = p0.reshape(1, 3)
-            p1 = p1.reshape(1, 3)
-            v0 = v0.reshape(1, 3)
-            v1 = v1.reshape(1, 3)
-
-            curve = h00 * p0 + h10 * v0 + h01 * p1 + h11 * v1
-            return curve
         
         def calculate_curve_length(p0, v0, p1, v1, num_samples=100):
             length = 0
@@ -896,8 +897,9 @@ def main_control_thread():
         is_emergency = True
         end_program = True
 
+camera_feed_on = True
 def update_camera_feed():
-    global end_program, image_class, img_tk, take_picture, reboot_camera_feed_flag
+    global end_program, image_class, img_tk, take_picture, reboot_camera_feed_flag, camera_feed_on
     
     # Start capturing from the USB camera
     cap = cv2.VideoCapture(0)
@@ -918,6 +920,11 @@ def update_camera_feed():
             cap.release()
             time.sleep(1)
             cap = cv2.VideoCapture(0)
+            continue
+
+        if not camera_feed_on:  # Check if the camera feed is toggled off
+            # If the camera feed is off, wait and skip processing
+            time.sleep(0.5)
             continue
 
         ret, frame = cap.read()
@@ -1019,9 +1026,8 @@ def create_ui():
     )
     take_picture_button.grid(row=3, column=1, sticky="nesw", padx=10, pady=10)
 
-    camera_feed_on = True
     def toggle_camera_feed(button):
-        nonlocal camera_feed_on  # Use the outer variable to toggle the state
+        global camera_feed_on  # Use the outer variable to toggle the state
         camera_feed_on = not camera_feed_on  # Toggle the flag
 
         if camera_feed_on:
@@ -1040,8 +1046,7 @@ def create_ui():
     camera_switch_button.grid(row=3, column=2, sticky="nesw", padx=10, pady=10)
 
     def update_camera_feed_gui():
-        nonlocal camera_feed_on
-        global img_tk, root, end_program
+        global img_tk, root, end_program, camera_feed_on
         if camera_feed_on:
             # Update the label with the live camera feed
             camera_feed.config(image=img_tk)
@@ -1173,23 +1178,46 @@ def create_ui():
 
         # Initialize a cumulative binary array
         cumulative_binary_array = np.zeros((1024, 1024), dtype=np.uint8)
+        
+        hues = np.linspace(0, 0.83, len(strokes))  # HSV hue values from red (0) to purple (0.83)
+        colors = [mcolors.hsv_to_rgb([hue, 1, 1]) for hue in hues]  # Convert HSV to RGB
 
-        for i, stroke in enumerate(strokes):
-            binary_array = create_binary_array(stroke, 300)
+        for median, stroke, color in zip(medians, strokes, colors):
+            binary_array = create_binary_array(stroke, 512)
             cumulative_binary_array = np.logical_or(cumulative_binary_array, binary_array)
 
             # Get the median points for the current stroke
-            median_points = medians[i]
-            median_points = [(1024 - point[0], point[1] + 124) for point in median_points]
+            median = [(1024 - point[0], point[1] + 124) for point in median]
 
             # Find the largest fitting circles for the median points
-            largest_circles = largest_fitting_circle(binary_array, median_points)
+            largest_circles = largest_fitting_circle(binary_array, median)
 
             # Draw circles for the largest fitting circles
             for (x, y, radius) in largest_circles:
                 if radius > 0:
                     circle = plt.Circle((x, y), radius, color='red', fill=False)
                     ax_2d.add_artist(circle)
+
+            for i in range(1, len(median)):
+                # go to next point in the stroke
+                prev_p0 = np.array(median[max(i - 2, 0)])
+                this_p0 = np.array(median[i - 1])
+                this_p1 = np.array(median[i]) 
+                next_p1 = np.array(median[min(i + 1, len(median) - 1)]) 
+
+                v0_magnitude = min(np.linalg.norm(this_p1 - this_p0), np.linalg.norm(this_p0 - prev_p0)) / np.linalg.norm(this_p1 - prev_p0)
+                this_v0 = (this_p1 - prev_p0) * v0_magnitude
+
+                v1_magnitude = min(np.linalg.norm(next_p1 - this_p1), np.linalg.norm(this_p1 - this_p0)) / np.linalg.norm(next_p1 - this_p0)
+                this_v1 = (next_p1 - this_p1) * v1_magnitude
+                    
+                # Compute Hermite curve points
+                t_values = np.linspace(0, 1, 100)  # Parameter values for the curve
+                curve_points = hermite_curve(this_p0, this_v0, this_p1, this_v1, t_values)
+
+                # Plot the Hermite curve
+                ax_2d.plot(curve_points[:, 0], curve_points[:, 1], color=color, linewidth=3)
+
 
         # Plot the cumulative binary array
         ax_2d.imshow(cumulative_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
