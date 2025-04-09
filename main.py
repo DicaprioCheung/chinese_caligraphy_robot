@@ -1145,6 +1145,11 @@ def create_ui():
     character_plot_frame = tk.Frame(root)
     character_plot_frame.grid(row=0, column=1, sticky="nsew")
 
+    
+    character_plot_frame.grid_columnconfigure(0, weight=10)
+    character_plot_frame.grid_columnconfigure(1, weight=1)
+    character_plot_frame.grid_columnconfigure(2, weight=1)
+
     step_2_label = tk.Label(character_plot_frame, text="Step 2: Choose Your Characters", font=header_font)
     step_2_label.grid(row=0, column=0, columnspan=3, sticky="w", padx=10, pady=10)
 
@@ -1276,7 +1281,7 @@ def create_ui():
     characters_label.grid(row=3, column=0, columnspan=3, sticky="w", padx=10, pady=10)
 
     fai_chun_frame = tk.Frame(character_plot_frame)
-    fai_chun_frame.grid(row=4, column=0, columnspan=3, sticky="nsew", padx=10, pady=10)
+    fai_chun_frame.grid(row=4, column=0, columnspan=2, rowspan=4, sticky="nsew", padx=10, pady=10)
 
     # Set the fai chun font size
     fai_chun_font = tkFont.Font(family="KaiTi", size=48)  # Adjust size as needed
@@ -1288,12 +1293,45 @@ def create_ui():
     tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
     tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
 
+    def chatgpt(input_festival):
+        from openai import AzureOpenAI
+
+        client = AzureOpenAI(
+            # api_key= "57b6b16d0ad640c2bd13d8c2d0cafc8a",
+            api_key= "ad7fa171618246e2b2e92a40ab6e3ec3",
+            api_version="2024-06-01",
+            azure_endpoint="https://hkust.azure-api.net",
+        )
+
+        response = client.chat.completions.create(
+            # model="gpt-35-turbo",
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": "You are yourself."},
+                {"role": "user", "content": f"给我一个关于{input_festival}的节日的四字成语，繁体字，不用解释，只要成语即可。"},
+            ],
+        )
+        update_characters(response.choices[0].message.content)
+        print(response.choices[0].message.content)
+        ai_output_label.config(text=f"AI: {response.choices[0].message.content}")
+
+
+    ai_input_label = tk.Label(character_plot_frame, text="Input a festival name in Chinese:", font=default_font)
+    ai_input_label.grid(row=4, column=2, sticky="w", padx=10, pady=10)  # Align to the left of the frame
+    ai_input_entry = tk.Entry(character_plot_frame, font=default_font)
+    ai_input_entry.grid(row=5, column=2, sticky="ew", padx=10, pady=10)
+    ai_input_button = tk.Button(character_plot_frame, text="Enter", command=lambda: chatgpt(ai_input_entry.get()), font=default_font)
+    ai_input_button.grid(row=6, column=2, sticky="ew", padx=10, pady=10)
+    ai_output_label = tk.Label(character_plot_frame, text="AI:大吉大利", font=default_font)
+    ai_output_label.grid(row=7, column=2, sticky="w", padx=10, pady=10)  # Align to the left of the frame
+    
+    
     custom_characters_label = tk.Label(character_plot_frame, text="Custom Characters:", font=default_font)
-    custom_characters_label.grid(row=5, column=0, sticky="w", padx=10, pady=10)  # Align to the left of the frame
+    custom_characters_label.grid(row=8, column=0, sticky="w", padx=10, pady=10)  # Align to the left of the frame
     custom_characters_entry = tk.Entry(character_plot_frame, font=default_font)
-    custom_characters_entry.grid(row=5, column=1, sticky="ew", padx=10, pady=10)
+    custom_characters_entry.grid(row=8, column=1, sticky="ew", padx=10, pady=10)
     custom_characters_button = tk.Button(character_plot_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()), font=default_font)
-    custom_characters_button.grid(row=5, column=2, sticky="ew", padx=10, pady=10)
+    custom_characters_button.grid(row=8, column=2, sticky="ew", padx=10, pady=10)
 
 
 
@@ -1458,35 +1496,6 @@ def create_ui():
     
     print("UI thread terminated.")  # This will print when the tkinter main loop exits
 
-def ai_thread():
-    from openai import AzureOpenAI
-
-    client = AzureOpenAI(
-        # api_key= "57b6b16d0ad640c2bd13d8c2d0cafc8a",
-        api_key= "ad7fa171618246e2b2e92a40ab6e3ec3",
-        api_version="2024-06-01",
-        azure_endpoint="https://hkust.azure-api.net",
-    )
-    while True:
-        global end_program
-        if end_program:
-            break
-        print("Input a festival name in Chinese")
-        user_message = input("You: ")
-
-        response = client.chat.completions.create(
-            # model="gpt-35-turbo",
-            model="gpt-4o-mini",
-            messages=[
-                {"role": "system", "content": "You are yourself."},
-                {"role": "user", "content": f"给我一个关于{user_message}的节日的四字成语，繁体字，不用解释，只要成语即可。"},
-            ],
-        )
-
-        print("AI:", response.choices[0].message.content)
-        update_characters(response.choices[0].message.content)
-    print("AI thread terminated.")
-
 # Main program
 if __name__ == "__main__":
     # Create threads for background tasks
@@ -1494,12 +1503,10 @@ if __name__ == "__main__":
     thread2 = threading.Thread(target=output_json)
     thread3 = threading.Thread(target=keyboard_input)
     thread4 = threading.Thread(target=update_camera_feed)
-    thread5 = threading.Thread(target=ai_thread)
     thread.start()
     thread2.start()
     thread3.start()
     thread4.start()
-    thread5.start()
 
     # Start the UI in the main thread
     create_ui()
@@ -1509,6 +1516,5 @@ if __name__ == "__main__":
     thread2.join()
     thread3.join()
     thread4.join()
-    thread5.join()
 
     print("Program terminated.")
