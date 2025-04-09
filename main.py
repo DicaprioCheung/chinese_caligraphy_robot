@@ -1467,19 +1467,25 @@ def ai_thread():
         api_version="2024-06-01",
         azure_endpoint="https://hkust.azure-api.net",
     )
-    print("Input a festival name in Chinese")
-    user_message = input("You: ")
+    while True:
+        global end_program
+        if end_program:
+            break
+        print("Input a festival name in Chinese")
+        user_message = input("You: ")
 
-    response = client.chat.completions.create(
-        # model="gpt-35-turbo",
-        model="gpt-4o-mini",
-        messages=[
-            {"role": "system", "content": "You are yourself."},
-            {"role": "user", "content": f"给我一个关于{user_message}的节日的四字成语，繁体字，不用解释，只要成语即可。"},
-        ],
-    )
+        response = client.chat.completions.create(
+            # model="gpt-35-turbo",
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": "You are yourself."},
+                {"role": "user", "content": f"给我一个关于{user_message}的节日的四字成语，繁体字，不用解释，只要成语即可。"},
+            ],
+        )
 
-    print("AI:", response.choices[0].message.content)
+        print("AI:", response.choices[0].message.content)
+        update_characters(response.choices[0].message.content)
+    print("AI thread terminated.")
 
 # Main program
 if __name__ == "__main__":
