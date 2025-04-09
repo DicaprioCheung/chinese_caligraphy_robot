@@ -1458,6 +1458,29 @@ def create_ui():
     
     print("UI thread terminated.")  # This will print when the tkinter main loop exits
 
+def ai_thread():
+    from openai import AzureOpenAI
+
+    client = AzureOpenAI(
+        # api_key= "57b6b16d0ad640c2bd13d8c2d0cafc8a",
+        api_key= "ad7fa171618246e2b2e92a40ab6e3ec3",
+        api_version="2024-06-01",
+        azure_endpoint="https://hkust.azure-api.net",
+    )
+    print("Input a festival name in Chinese")
+    user_message = input("You: ")
+
+    response = client.chat.completions.create(
+        # model="gpt-35-turbo",
+        model="gpt-4o-mini",
+        messages=[
+            {"role": "system", "content": "You are yourself."},
+            {"role": "user", "content": f"给我一个关于{user_message}的节日的四字成语，繁体字，不用解释，只要成语即可。"},
+        ],
+    )
+
+    print("AI:", response.choices[0].message.content)
+
 # Main program
 if __name__ == "__main__":
     # Create threads for background tasks
@@ -1465,10 +1488,12 @@ if __name__ == "__main__":
     thread2 = threading.Thread(target=output_json)
     thread3 = threading.Thread(target=keyboard_input)
     thread4 = threading.Thread(target=update_camera_feed)
+    thread5 = threading.Thread(target=ai_thread)
     thread.start()
     thread2.start()
     thread3.start()
     thread4.start()
+    thread5.start()
 
     # Start the UI in the main thread
     create_ui()
@@ -1478,5 +1503,6 @@ if __name__ == "__main__":
     thread2.join()
     thread3.join()
     thread4.join()
+    thread5.join()
 
     print("Program terminated.")
