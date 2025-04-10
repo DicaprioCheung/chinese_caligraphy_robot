@@ -193,15 +193,18 @@ def update_characters(new_characters):
 def keyboard_input():
     global x, y, z, paper_height, angle, claw, is_emergency, end_program, take_picture
     
-    turn_off_keyboard_input = False
+    turn_off_keyboard_input = True
     try:
         while True:
             if end_program:
                 break
 
             if keyboard.is_pressed('f5'):
-                turn_off_keyboard_input = not turn_off_keyboard_input
-                print(f"Keyboard input handling {'disabled' if turn_off_keyboard_input else 'enabled'}.")
+                turn_off_keyboard_input = True
+                print(f"Keyboard input handling disabled.")
+            if keyboard.is_pressed('f6'):
+                turn_off_keyboard_input = False
+                print(f"Keyboard input handling enabled.")
 
             if turn_off_keyboard_input:
                 # If we are in emergency mode, skip keyboard input handling
@@ -1145,17 +1148,16 @@ def create_ui():
     character_plot_frame = tk.Frame(root)
     character_plot_frame.grid(row=0, column=1, sticky="nsew")
 
-    
     character_plot_frame.grid_columnconfigure(0, weight=10)
     character_plot_frame.grid_columnconfigure(1, weight=1)
     character_plot_frame.grid_columnconfigure(2, weight=1)
 
     step_2_label = tk.Label(character_plot_frame, text="Step 2: Choose Your Characters", font=header_font)
-    step_2_label.grid(row=0, column=0, columnspan=3, sticky="w", padx=10, pady=10)
+    step_2_label.grid(row=0, column=0, columnspan=2, sticky="w", padx=10, pady=10)
 
     # Plot 2D
     plot_2d_frame = tk.Frame(character_plot_frame)
-    plot_2d_frame.grid(row=1, column=0, columnspan=3, sticky="nsew")
+    plot_2d_frame.grid(row=1, column=0, columnspan=2, sticky="nsew")
 
     # Create a matplotlib figure for 2D plotting
     fig_2d = plt.figure(figsize=(8, 8))
@@ -1250,7 +1252,7 @@ def create_ui():
         text="Select a Character to Plot:",
         font=subheader_font
     )
-    char_plot_label.grid(row=2, column=0, columnspan=2, sticky="w", padx=10, pady=10)
+    char_plot_label.grid(row=2, column=0, sticky="w", padx=10, pady=10)
 
     # Character selection dropdown
     character_var = tk.StringVar(root)
@@ -1265,7 +1267,7 @@ def create_ui():
         values=list(characters),
         font=default_font
     )
-    character_combobox.grid(row=2, column=2, sticky="ew", padx=10, pady=10)
+    character_combobox.grid(row=2, column=1, sticky="ew", padx=10, pady=10)
 
     # Set the default value
     character_combobox.current(0)  # Set the first character as the default
@@ -1278,10 +1280,10 @@ def create_ui():
 
     # Fai Chun buttons and textbox
     characters_label = tk.Label(character_plot_frame, text=f"Characters: {characters}", font=subheader_font)
-    characters_label.grid(row=3, column=0, columnspan=3, sticky="w", padx=10, pady=10)
+    characters_label.grid(row=3, column=0, columnspan=2, sticky="w", padx=10, pady=10)
 
     fai_chun_frame = tk.Frame(character_plot_frame)
-    fai_chun_frame.grid(row=4, column=0, columnspan=2, rowspan=4, sticky="nsew", padx=10, pady=10)
+    fai_chun_frame.grid(row=4, column=0, sticky="nsew", padx=10, pady=10)
 
     # Set the fai chun font size
     fai_chun_font = tkFont.Font(family="KaiTi", size=48)  # Adjust size as needed
@@ -1307,32 +1309,38 @@ def create_ui():
             # model="gpt-35-turbo",
             model="gpt-4o-mini",
             messages=[
-                {"role": "system", "content": "You are yourself."},
-                {"role": "user", "content": f"给我一个关于{input_festival}的节日的四字成语，繁体字，不用解释，只要成语即可。"},
+                {"role": "system", "content": "你是一個只能生成四字成語的中文AI助手，每次只能回答四字繁體字。"},
+                {"role": "user", "content": f"幫我寫一個關於{input_festival}的四字詞語。"},
             ],
         )
         update_characters(response.choices[0].message.content)
         print(response.choices[0].message.content)
         ai_output_label.config(text=f"AI: {response.choices[0].message.content}")
 
+    custom_characters_frame = tk.Frame(character_plot_frame)
+    custom_characters_frame.grid(row=4, column=1, sticky="nsew", padx=10, pady=10)
+    custom_characters_label = tk.Label(custom_characters_frame, text="Custom Characters:", font=default_font)
+    custom_characters_label.grid(row=0, column=0, sticky="w", padx=10, pady=10)  # Align to the left of the frame
+    custom_characters_entry = tk.Entry(custom_characters_frame, font=default_font)
+    custom_characters_entry.grid(row=1, column=0, sticky="ew", padx=10, pady=10)
+    custom_characters_button = tk.Button(custom_characters_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()), font=default_font)
+    custom_characters_button.grid(row=2, column=0, sticky="ew", padx=10, pady=10)
 
-    ai_input_label = tk.Label(character_plot_frame, text="Input a festival name in Chinese:", font=default_font)
-    ai_input_label.grid(row=4, column=2, sticky="w", padx=10, pady=10)  # Align to the left of the frame
-    ai_input_entry = tk.Entry(character_plot_frame, font=default_font)
-    ai_input_entry.grid(row=5, column=2, sticky="ew", padx=10, pady=10)
-    ai_input_button = tk.Button(character_plot_frame, text="Enter", command=lambda: chatgpt(ai_input_entry.get()), font=default_font)
-    ai_input_button.grid(row=6, column=2, sticky="ew", padx=10, pady=10)
-    ai_output_label = tk.Label(character_plot_frame, text="AI:大吉大利", font=default_font)
-    ai_output_label.grid(row=7, column=2, sticky="w", padx=10, pady=10)  # Align to the left of the frame
-    
-    
-    custom_characters_label = tk.Label(character_plot_frame, text="Custom Characters:", font=default_font)
-    custom_characters_label.grid(row=8, column=0, sticky="w", padx=10, pady=10)  # Align to the left of the frame
-    custom_characters_entry = tk.Entry(character_plot_frame, font=default_font)
-    custom_characters_entry.grid(row=8, column=1, sticky="ew", padx=10, pady=10)
-    custom_characters_button = tk.Button(character_plot_frame, text="Enter", command=lambda: update_characters(custom_characters_entry.get()), font=default_font)
-    custom_characters_button.grid(row=8, column=2, sticky="ew", padx=10, pady=10)
+    if 1:
+        ai_frame = tk.Frame(character_plot_frame)
+        ai_frame.grid(row=5, column=0, columnspan=2, sticky="nsew", padx=10, pady=10)
 
+        ai_input_label = tk.Label(ai_frame, text="User: 幫我寫一個關於", font=default_font)
+        ai_input_label.grid(row=0, column=0, sticky="w", padx=10, pady=10)  # Align to the left of the frame
+        ai_input_entry = tk.Entry(ai_frame, font=default_font)
+        ai_input_entry.grid(row=0, column=1, sticky="w", padx=10, pady=10)
+        ai_input_label = tk.Label(ai_frame, text="的四字詞語。", font=default_font)
+        ai_input_label.grid(row=0, column=2, sticky="w", padx=10, pady=10)  # Align to the left of the frame
+        ai_input_button = tk.Button(ai_frame, text="Enter", command=lambda: chatgpt(ai_input_entry.get()), font=default_font)
+        ai_input_button.grid(row=1, column=0, columnspan=3, sticky="ew", padx=10, pady=10)
+        ai_output_label = tk.Label(ai_frame, text="AI:大吉大利", font=default_font)
+        ai_output_label.grid(row=2, column=0, columnspan=3, sticky="w", padx=10, pady=10)  # Align to the left of the frame
+    
 
 
     # Trajectory plot frame
