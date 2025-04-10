@@ -187,6 +187,8 @@ def update_mode(new_mode):
 def update_characters(new_characters):
     if mode == "2D Spline write Character" or mode == "2D Spline write Fai Chun": 
         return
+    if new_characters is None:
+        return
     global characters
     characters = new_characters
 
@@ -199,10 +201,10 @@ def keyboard_input():
             if end_program:
                 break
 
-            if keyboard.is_pressed('f5'):
+            if keyboard.is_pressed('f5') and not turn_off_keyboard_input:
                 turn_off_keyboard_input = True
                 print(f"Keyboard input handling disabled.")
-            if keyboard.is_pressed('f6'):
+            if keyboard.is_pressed('f6') and turn_off_keyboard_input:
                 turn_off_keyboard_input = False
                 print(f"Keyboard input handling enabled.")
 
@@ -1309,12 +1311,13 @@ def create_ui():
             # model="gpt-35-turbo",
             model="gpt-4o-mini",
             messages=[
-                {"role": "system", "content": "你是一個只能生成四字成語的中文AI助手，每次只能回答四字繁體字。"},
+                {"role": "system", "content": "你是一個只能生成四字成語的中文AI助手，每次只能回答四字繁體字。如果用戶要關於春節的四字詞語，請回答恭賀新春。如果用戶要關於端午節的四字詞語，請回答端午安康。如果用戶要關於中秋節的的四字詞語，請回答花好月圓。如果用戶要關於重陽節的四字詞語，請回答登高望遠。如果用戶要關於其他四字詞語，請自由回答相關的四字詞語。"},
                 {"role": "user", "content": f"幫我寫一個關於{input_festival}的四字詞語。"},
             ],
         )
+        print(f"User: {input_festival}")
         update_characters(response.choices[0].message.content)
-        print(response.choices[0].message.content)
+        print(f"AI:{response.choices[0].message.content}")
         ai_output_label.config(text=f"AI: {response.choices[0].message.content}")
 
     custom_characters_frame = tk.Frame(character_plot_frame)
