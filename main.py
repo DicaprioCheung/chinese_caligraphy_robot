@@ -239,7 +239,7 @@ def keyboard_input():
             if keyboard.is_pressed('4'):
                 update_mode("2D Spline write Fai Chun")
             if keyboard.is_pressed('5'):
-                update_mode("Paper Height Calibration")
+                update_mode("Writing Height Calibration")
             if keyboard.is_pressed('6'):
                 update_mode("3D Spline write Character")
             if keyboard.is_pressed('7'):
@@ -857,7 +857,7 @@ def main_control_thread():
                         time.sleep(0.02)
                         continue
 
-            elif mode == "Paper Height Calibration":
+            elif mode == "Writing Height Calibration":
                 if mode_init_do_once:
                     mode_init_do_once = False
                     calibration_stage = 0
@@ -1003,7 +1003,7 @@ def create_ui():
     camera_frame = tk.Frame(root)  # Frame for the camera feed
     camera_frame.grid(row=0, column=0, sticky="nsew")  # Place the frame in the grid
 
-    step_1_label = tk.Label(camera_frame, text="Step 1: Calibrate Paper Height", font=header_font)
+    step_1_label = tk.Label(camera_frame, text="Step 1: Calibrate Writing Height", font=header_font)
     step_1_label.grid(row=0, column=0, columnspan=3, sticky="w", padx=10, pady=10)
 
     predicted_class_label = tk.Label(camera_frame, text="Predicted Class: ", font=subheader_font)
@@ -1076,7 +1076,7 @@ def create_ui():
     # Calibrate frame
     auto_calibrate_label = tk.Label(camera_frame, text="Auto Calibration:", font=subheader_font)
     auto_calibrate_label.grid(row=4, column=0, columnspan=3, sticky="w", padx=10, pady=10)
-    calibration_button = tk.Button(camera_frame, text="Auto Calibrate with Camera", command=lambda: update_mode("Paper Height Calibration"), font=default_font)
+    calibration_button = tk.Button(camera_frame, text="Auto Calibrate with Camera", command=lambda: update_mode("Writing Height Calibration"), font=default_font)
     calibration_button.grid(row=5, column=0, columnspan=3, sticky="nesw", padx=10, pady=10)
 
     manual_calibration_label = tk.Label(camera_frame, text="Manual Calibration:", font=subheader_font)
@@ -1084,7 +1084,7 @@ def create_ui():
 
     increase_paper_height_button = tk.Button(camera_frame, text=" + ", command=lambda: globals().__setitem__('paper_height', min(paper_height + 1, 100)), font=default_font)
     increase_paper_height_button.grid(row=7, column=0, sticky="w", padx=10, pady=10)
-    paper_height_label = tk.Label(camera_frame, text=f"Paper Height: {paper_height:.2f}", font=subheader_font)
+    paper_height_label = tk.Label(camera_frame, text=f"Writing Height: {paper_height:.2f}", font=subheader_font)
     paper_height_label.grid(row=7, column=1, pady=10)
     decrease_paper_height_button = tk.Button(camera_frame, text=" - ", command=lambda: globals().__setitem__('paper_height', max(paper_height - 1, 20)), font=default_font)
     decrease_paper_height_button.grid(row=7, column=2, sticky="e", padx=10, pady=10)
@@ -1462,7 +1462,7 @@ def create_ui():
 
     def update_labels():
         global x, y, z, paper_height, angle, claw, mode, characters, end_program, image_class, write_char_index
-        paper_height_label.config(text=f"Paper Height: {paper_height:.2f}")
+        paper_height_label.config(text=f"Writing Height: {paper_height:.2f}")
 
         class_label.config(text=f"{image_class}")  # Update the class label based on the camera feed
         
