@@ -1343,7 +1343,7 @@ def create_ui():
         )
         print(f"User: {input_festival}")
         update_characters(response.choices[0].message.content)
-        print(f"AI:{response.choices[0].message.content}")
+        print(f"AI: {response.choices[0].message.content}")
         ai_output_label.config(text=f"AI: {response.choices[0].message.content}")
 
     custom_characters_frame = tk.Frame(character_plot_frame)
@@ -1367,7 +1367,7 @@ def create_ui():
         ai_input_label.grid(row=0, column=2, sticky="w", padx=10, pady=10)  # Align to the left of the frame
         ai_input_button = tk.Button(ai_frame, text="Enter", command=lambda: chatgpt(ai_input_entry.get()), font=default_font)
         ai_input_button.grid(row=1, column=0, columnspan=3, sticky="ew", padx=10, pady=10)
-        ai_output_label = tk.Label(ai_frame, text="AI:大吉大利", font=default_font)
+        ai_output_label = tk.Label(ai_frame, text="AI: 大吉大利", font=default_font)
         ai_output_label.grid(row=2, column=0, columnspan=3, sticky="w", padx=10, pady=10)  # Align to the left of the frame
     
 
@@ -1393,7 +1393,7 @@ def create_ui():
     ax.set_xlabel('X')
     ax.set_ylabel('Y')
     ax.set_zlabel('Z')
-    ax.set_title('3D Hermite Curve')
+    ax.set_title('3D Trajectory')
     canvas = FigureCanvasTkAgg(fig, master=plot_3d_frame)
     canvas.get_tk_widget().pack(fill="both", expand=True)
 

@@ -130,7 +130,8 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
         title = 'Largest Fitting Circles'
     else:
         title = 'graphic.txt data'
-    plt.title(title)
+    # plt.title(title)
+    plt.axis('off')
 
     # Save the cumulative plot with the title as the filename
     filename = f"plots/{title.replace(' ', '_').replace(':', '').replace('-', '_')}.png"
@@ -140,8 +141,28 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
 
 # Example usage
 # main('⺀')  # Replace with the desired character
-main('利', plot_strokes=True, show_largest_circle=False)
+# main('利', plot_strokes=True, show_largest_circle=False)
 # main('利', plot_strokes=True, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+
+# main('大', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# main('吉', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# main('大', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# main('利', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+
+# main('心', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# main('心', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# main('相', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# main('印', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+
+# main('春', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# main('回', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# # main('大', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# main('地', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+
+main('花', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+main('好', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+main('月', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+main('圓', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
 
 # main('大', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
 # main('好', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
