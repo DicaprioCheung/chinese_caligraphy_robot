@@ -2,6 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import svgpathtools
 from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import binary_dilation
 
 # Load character data from graphics.txt
 def load_character_data(filename, character):
@@ -44,7 +45,7 @@ def largest_fitting_circle(binary_array, points):
     return largest_circles
 
 # Main function
-def main(character, plot_strokes=False, show_largest_circle = True):
+def main(character, plot_strokes=False, show_largest_circle = True, color = "red"):
     data = load_character_data('graphics.txt', character)
     if not data:
         print("Character not found.")
@@ -83,46 +84,69 @@ def main(character, plot_strokes=False, show_largest_circle = True):
             for (point, radius) in largest_circles:
                 if radius > 0:  # Ensure radius is valid to avoid divide by zero
                     if show_largest_circle:
-                        circle = plt.Circle((point[0], point[1]), radius, color='red', fill=False)
+                        circle = plt.Circle((point[0], point[1]), radius, color=color, fill=False)
                     else:
-                        circle = plt.Circle((point[0], point[1]), 5, color='red', fill=True)
+                        circle = plt.Circle((point[0], point[1]), 5, color=color, fill=True)
                     plt.gca().add_artist(circle)
 
-            plt.imshow(binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
+            # Plot the cumulative binary array with dilation
+            dilated_binary_array = binary_dilation(binary_array, structure=np.ones((3, 3)))  # Dilate with a 3x3 kernel
+            plt.imshow(dilated_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
+
+            # plt.imshow(binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
+            
             plt.xlim(1024, 0)
             plt.ylim(0, 1024)
             plt.gca().set_aspect('equal', adjustable='box')
             if show_largest_circle:
-                plt.title(f'Largest Fitting Circles - Stroke {i + 1}')
+                title = f'Largest Fitting Circles - Stroke {i + 1}'
             else:
-                plt.title(f'graphic.txt data - Stroke {i + 1}')
+                title = f'graphic.txt data - Stroke {i + 1}'
+            plt.title(title)
+            
+            # Save the image with the title as the filename
+            filename = f"plots/{title.replace(' ', '_').replace(':', '').replace('-', '_')}.png"
+            plt.savefig(filename, dpi=300)  # Save the figure with high resolution
+            print(f"Saved: {filename}")
             plt.show()
 
     for largest_circles in cumulative_circles:
         for (point, radius) in largest_circles:
             if radius > 0:  # Ensure radius is valid to avoid divide by zero
                 if show_largest_circle:
-                    circle = plt.Circle((point[0], point[1]), radius, color='red', fill=False)
+                    circle = plt.Circle((point[0], point[1]), radius, color=color, fill=False)
                 else:
-                    circle = plt.Circle((point[0], point[1]), 5, color='red', fill=True)
+                    circle = plt.Circle((point[0], point[1]), 5, color=color, fill=True)
                 plt.gca().add_artist(circle)
-        
-    # Plot the cumulative binary array
-    plt.imshow(cumulative_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
-    
+
+    # Plot the cumulative binary array with dilation
+    dilated_binary_array = binary_dilation(cumulative_binary_array, structure=np.ones((3, 3)))  # Dilate with a 3x3 kernel
+    plt.imshow(dilated_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
+
     plt.xlim(1024, 0) # Invert x-axis for proper orientation
     plt.ylim(0, 1024)  
     plt.gca().set_aspect('equal', adjustable='box')
     if show_largest_circle:    
-        plt.title('Largest Fitting Circles')
+        title = 'Largest Fitting Circles'
     else:
-        plt.title('graphic.txt data')
+        title = 'graphic.txt data'
+    plt.title(title)
+
+    # Save the cumulative plot with the title as the filename
+    filename = f"plots/{title.replace(' ', '_').replace(':', '').replace('-', '_')}.png"
+    plt.savefig(filename, dpi=300)  # Save the figure with high resolution
+    print(f"Saved: {filename}")
     plt.show()
 
 # Example usage
 # main('⺀')  # Replace with the desired character
-# main('利')
-main('大', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
+main('利', plot_strokes=True, show_largest_circle=False)
+# main('利', plot_strokes=True, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+
+# main('大', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
+# main('好', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
+# main('高', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
+# main('我')
 # main('我')
 # main('鎏')
 # main('一')
