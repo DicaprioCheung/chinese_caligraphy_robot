@@ -122,7 +122,8 @@ def main(character, plot_strokes=False, show_largest_circle = True):
 # Example usage
 # main('⺀')  # Replace with the desired character
 # main('利')
-main('大', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
+# main('大', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
 # main('我')
 # main('鎏')
 # main('一')
+main('映', plot_strokes=True, show_largest_circle=True)

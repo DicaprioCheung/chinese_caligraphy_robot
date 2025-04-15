@@ -36,7 +36,12 @@ reboot_output_json_flag = False  # Global flag to signal rebooting the output JS
 reboot_camera_feed_flag = False  # Global flag to signal rebooting the camera feed thread
 
 # Load the trained model
-model = tf.keras.models.load_model('best_model.h5')
+try:
+    model = tf.keras.models.load_model('best_model.h5')
+    print("Model loaded successfully.")
+except Exception as e:
+    print(f"Error loading model: {e}")
+    model = None
 
 # Class labels
 image_classes = ['maobi_off_paper', 'maobi_on_paper', 'no_maobi']
@@ -197,7 +202,7 @@ def update_characters(new_characters):
     # Replace characters not in graphics_data with 乂
     valid_characters = {entry['character'] for entry in graphics_data}  # Create a set of valid characters
     new_characters = ''.join(c if c in valid_characters else '乂' for c in new_characters)
-    
+
     global characters
     characters = new_characters
 
@@ -975,6 +980,8 @@ def update_camera_feed():
         img = np.expand_dims(img, axis=0)  # Add batch dimension
 
         # Predict the class
+        if model is None:
+            continue  # Skip prediction if the model is not loaded
         predictions = model.predict(img, verbose = 0) # verbose = 0 to suppress the output
         class_index = np.argmax(predictions[0])
         image_class = image_classes[class_index]
@@ -1324,9 +1331,8 @@ def create_ui():
                  你是一個只能生成四字成語的中文AI助手，每次只能回答四字繁體字。
                  如果用戶要關於 春節   的四字詞語，請回答 大吉大利。
                  如果用戶要關於 清明節 的四字詞語，請回答 春回大地。
-                 如果用戶要關於 端午節 的四字詞語，請回答 紀念屈原。
                  如果用戶要關於 七夕   的四字詞語，請回答 心心相印。
-                 如果用戶要關於 中秋節 的四字詞語，請回答 花好月圓。
+                 如果用戶要關於 中秋節 的四字詞語，請回答 佳人映月。
                  如果用戶要關於其他四字詞語，請自由回答相關的四字詞語。
                  """},
                 {"role": "user", "content": f"幫我寫一個關於{input_festival}的四字詞語。"},
