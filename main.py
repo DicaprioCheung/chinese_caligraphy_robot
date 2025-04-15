@@ -189,6 +189,15 @@ def update_characters(new_characters):
         return
     if new_characters is None:
         return
+    
+    # Filter out punctuation marks
+    punctuation = "，。！？,.!?*"  # Add any other characters you want to filter
+    new_characters = ''.join(c for c in new_characters if c not in punctuation)
+    
+    # Replace characters not in graphics_data with 乂
+    valid_characters = {entry['character'] for entry in graphics_data}  # Create a set of valid characters
+    new_characters = ''.join(c if c in valid_characters else '乂' for c in new_characters)
+    
     global characters
     characters = new_characters
 
@@ -1311,7 +1320,15 @@ def create_ui():
             # model="gpt-35-turbo",
             model="gpt-4o-mini",
             messages=[
-                {"role": "system", "content": "你是一個只能生成四字成語的中文AI助手，每次只能回答四字繁體字。如果用戶要關於春節的四字詞語，請回答恭賀新春。如果用戶要關於端午節的四字詞語，請回答端午安康。如果用戶要關於中秋節的的四字詞語，請回答花好月圓。如果用戶要關於重陽節的四字詞語，請回答登高望遠。如果用戶要關於其他四字詞語，請自由回答相關的四字詞語。"},
+                {"role": "system", "content": """
+                 你是一個只能生成四字成語的中文AI助手，每次只能回答四字繁體字。
+                 如果用戶要關於 春節   的四字詞語，請回答 大吉大利。
+                 如果用戶要關於 清明節 的四字詞語，請回答 春回大地。
+                 如果用戶要關於 端午節 的四字詞語，請回答 紀念屈原。
+                 如果用戶要關於 七夕   的四字詞語，請回答 心心相印。
+                 如果用戶要關於 中秋節 的四字詞語，請回答 花好月圓。
+                 如果用戶要關於其他四字詞語，請自由回答相關的四字詞語。
+                 """},
                 {"role": "user", "content": f"幫我寫一個關於{input_festival}的四字詞語。"},
             ],
         )
@@ -1488,6 +1505,8 @@ def create_ui():
         # Check if the text in label is equals to characters, if not then update the characters label
         if characters_label.cget("text") != f"Characters: {characters}":
             characters_label.config(text=f"Characters: {characters}")
+            if write_char_index >= len(characters):
+                write_char_index =  len(characters) - 1
             character_var.set(characters[write_char_index])  # Ensure the dropdown reflects the first character in the list
             update_2d_plot(character_var.get())  # Update the 2D plot for the current character
             character_combobox['values'] = list(characters)  # Update the dropdown options
