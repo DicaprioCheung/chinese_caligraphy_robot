@@ -144,25 +144,12 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
 # main('利', plot_strokes=True, show_largest_circle=False)
 # main('利', plot_strokes=True, show_largest_circle=True, color = (1.0, 0.2, 0.8))
 
-# main('大', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-# main('吉', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-# main('大', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-# main('利', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-
-# main('心', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-# main('心', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-# main('相', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-# main('印', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-
-# main('春', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-# main('回', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-# # main('大', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-# main('地', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-
-main('花', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-main('好', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-main('月', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
-main('圓', plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# characters = "大吉大利"
+# characters = "春回大地"
+# characters = "心心相印"
+characters = "佳人映月"
+for character in characters:
+    main(character, plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
 
 # main('大', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
 # main('好', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
