@@ -110,6 +110,16 @@ def largest_fitting_circle(binary_array, points):
             radius = distance_transform[y, x]
             largest_circles.append([point[0], point[1], radius])
     
+    
+    for i in range(len(largest_circles)-1, 0, -1):
+        direction = np.array(largest_circles[i][0:2]) - np.array(largest_circles[i-1][0:2])
+        direction = direction / np.linalg.norm(direction)
+        if largest_circles[i][2] > 20:
+            largest_circles[i][0] += direction[0] * (largest_circles[i][2] - 20 + 30)
+            largest_circles[i][1] += direction[1] * (largest_circles[i][2] - 20 + 30)
+        else:
+            largest_circles[i][0] += direction[0] * 10
+            largest_circles[i][1] += direction[1] * 10
     return largest_circles
 
 def output_json():
@@ -1227,10 +1237,10 @@ def create_ui():
 
             for i in range(1, len(median)):
                 # go to next point in the stroke
-                prev_p0 = np.array(median[max(i - 2, 0)])
-                this_p0 = np.array(median[i - 1])
-                this_p1 = np.array(median[i]) 
-                next_p1 = np.array(median[min(i + 1, len(median) - 1)]) 
+                prev_p0 = np.array(largest_circles[max(i - 2, 0)][0:2])
+                this_p0 = np.array(largest_circles[i - 1][0:2])
+                this_p1 = np.array(largest_circles[i][0:2]) 
+                next_p1 = np.array(largest_circles[min(i + 1, len(median) - 1)][0:2]) 
 
                 v0_magnitude = min(np.linalg.norm(this_p1 - this_p0), np.linalg.norm(this_p0 - prev_p0)) / np.linalg.norm(this_p1 - prev_p0)
                 this_v0 = (this_p1 - prev_p0) * v0_magnitude
@@ -1324,9 +1334,8 @@ def create_ui():
                  你是一個只能生成四字成語的中文AI助手，每次只能回答四字繁體字。
                  如果用戶要關於 春節   的四字詞語，請回答 大吉大利。
                  如果用戶要關於 清明節 的四字詞語，請回答 春回大地。
-                 如果用戶要關於 端午節 的四字詞語，請回答 紀念屈原。
                  如果用戶要關於 七夕   的四字詞語，請回答 心心相印。
-                 如果用戶要關於 中秋節 的四字詞語，請回答 花好月圓。
+                 如果用戶要關於 中秋節 的四字詞語，請回答 佳人映月。
                  如果用戶要關於其他四字詞語，請自由回答相關的四字詞語。
                  """},
                 {"role": "user", "content": f"幫我寫一個關於{input_festival}的四字詞語。"},
