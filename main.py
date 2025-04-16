@@ -100,7 +100,7 @@ def create_binary_array(stroke, num=100):
     return binary_array
 
 # Function to find the largest fitting circle
-def largest_fitting_circle(binary_array, points):
+def largest_fitting_circle(binary_array, points, correction=False):
     distance_transform = distance_transform_edt(binary_array == 0)
     largest_circles = []
     
@@ -110,16 +110,16 @@ def largest_fitting_circle(binary_array, points):
             radius = distance_transform[y, x]
             largest_circles.append([point[0], point[1], radius])
     
-    
-    for i in range(len(largest_circles)-1, 0, -1):
-        direction = np.array(largest_circles[i][0:2]) - np.array(largest_circles[i-1][0:2])
-        direction = direction / np.linalg.norm(direction)
-        if largest_circles[i][2] > 20:
-            largest_circles[i][0] += direction[0] * (largest_circles[i][2] - 20 + 30)
-            largest_circles[i][1] += direction[1] * (largest_circles[i][2] - 20 + 30)
-        else:
-            largest_circles[i][0] += direction[0] * 10
-            largest_circles[i][1] += direction[1] * 10
+    if correction:
+        for i in range(len(largest_circles)-1, 0, -1):
+            direction = np.array(largest_circles[i][0:2]) - np.array(largest_circles[i-1][0:2])
+            direction = direction / np.linalg.norm(direction)
+            if largest_circles[i][2] > 20:
+                largest_circles[i][0] += direction[0] * (largest_circles[i][2] - 20 + 30)
+                largest_circles[i][1] += direction[1] * (largest_circles[i][2] - 20 + 30)
+            else:
+                largest_circles[i][0] += direction[0] * 10
+                largest_circles[i][1] += direction[1] * 10
     return largest_circles
 
 def output_json():
@@ -347,7 +347,7 @@ def main_control_thread():
 
         start_time = 0
 
-        def find_strokes(character, char_x, char_y, size=100):
+        def find_strokes(character, char_x, char_y, correction = False, size=100):
             global paper_height, graphics_data
             """Find the strokes for the given character in the graphics data."""
             for entry in graphics_data:
@@ -363,7 +363,7 @@ def main_control_thread():
                         median_points = [(1024 - point[0], point[1] + 124) for point in medians[i]]
                         
                         # Find largest fitting circles for the median points
-                        processed_stroke = largest_fitting_circle(binary_array, median_points)
+                        processed_stroke = largest_fitting_circle(binary_array, median_points, correction)
 
                         # Append the processed stroke data
                         processed_stroke = [[
@@ -494,7 +494,7 @@ def main_control_thread():
         def character_3d_init(_character, _char_x, _char_y, _temp_p0=None, _temp_v0=None):
             nonlocal strokes, stroke_index, median_index, delay
             global is_on_paper
-            strokes = find_strokes(_character, _char_x, _char_y)
+            strokes = find_strokes(_character, _char_x, _char_y, correction=True, size=100)
             if strokes is None:
                 print(f"Character '{_character}' not found in graphics data.")
                 return False
