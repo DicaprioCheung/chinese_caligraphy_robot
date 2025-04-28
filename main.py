@@ -934,8 +934,9 @@ camera_feed_on = True
 def update_camera_feed():
     global end_program, image_class, img_tk, take_picture, reboot_camera_feed_flag, camera_feed_on
     
+    camera_index = 0
     # Start capturing from the USB camera
-    cap = cv2.VideoCapture(0)
+    cap = cv2.VideoCapture(1)
     while True:
         if end_program:
             break
@@ -945,14 +946,18 @@ def update_camera_feed():
             print("rebooting USB camera thread...")
             cap.release()
             time.sleep(1)
-            cap = cv2.VideoCapture(0)
+            # Toggle the camera index between 0 and 1
+            camera_index = 1 - camera_index
+            cap = cv2.VideoCapture(camera_index)
             continue
         
         if not cap.isOpened():
             print("Error: Could not open USB camera.")
             cap.release()
             time.sleep(1)
-            cap = cv2.VideoCapture(0)
+            # Toggle the camera index between 0 and 1
+            camera_index = 1 - camera_index
+            cap = cv2.VideoCapture(camera_index)
             continue
 
         if not camera_feed_on:  # Check if the camera feed is toggled off
@@ -965,7 +970,9 @@ def update_camera_feed():
             print("Error: Could not read frame.")
             cap.release()
             time.sleep(1)
-            cap = cv2.VideoCapture(0)
+            # Toggle the camera index between 0 and 1
+            camera_index = 1 - camera_index
+            cap = cv2.VideoCapture(camera_index)
             continue
 
         # Save the image if the 'p' key was pressed
@@ -1310,12 +1317,18 @@ def create_ui():
     fai_chun_font = tkFont.Font(family="KaiTi", size=48)  # Adjust size as needed
 
     # Update the buttons here with appropriate width and height
-    tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="恭\n喜\n發\n財", command=lambda: update_characters('恭喜發財'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=1, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('大吉大利'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=2, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
+    # tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
+    # tk.Button(fai_chun_frame, text="恭\n喜\n發\n財", command=lambda: update_characters('恭喜發財'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=1, padx=10, pady=10)
+    # tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('大吉大利'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=2, padx=10, pady=10)
+    # tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
+    # tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
 
+    tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="春\n回\n大\n地", command=lambda: update_characters('恭喜發財'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=1, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="心\n心\n相\n印", command=lambda: update_characters('大吉大利'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=2, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="佳\n人\n映\n月", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
+    tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
+    
     def chatgpt(input_festival):
         from openai import AzureOpenAI
 
