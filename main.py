@@ -1316,19 +1316,25 @@ def create_ui():
     # Set the fai chun font size
     fai_chun_font = tkFont.Font(family="KaiTi", size=48)  # Adjust size as needed
 
-    # Update the buttons here with appropriate width and height
-    # tk.Button(fai_chun_frame, text="出\n入\n平\n安", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
-    # tk.Button(fai_chun_frame, text="恭\n喜\n發\n財", command=lambda: update_characters('恭喜發財'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=1, padx=10, pady=10)
-    # tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('大吉大利'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=2, padx=10, pady=10)
-    # tk.Button(fai_chun_frame, text="萬\n事\n如\n意", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
-    # tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
+    # Fai Chun Buttons
+    fai_chun_buttons = ["大吉大利", "心想事成", "恭喜發財", "出入平安", "萬事如意"]
+    # fai_chun_buttons = ["大吉大利", "春回大地", "心心相印", "佳人映月", "心想事成"]
+    # fai_chun_buttons = ["大吉大利", "出入平安", "恭喜發財", "佳人映月", "心想事成"]
 
-    tk.Button(fai_chun_frame, text="大\n吉\n大\n利", command=lambda: update_characters('出入平安'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=0, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="春\n回\n大\n地", command=lambda: update_characters('恭喜發財'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=1, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="心\n心\n相\n印", command=lambda: update_characters('大吉大利'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=2, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="佳\n人\n映\n月", command=lambda: update_characters('萬事如意'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=3, padx=10, pady=10)
-    tk.Button(fai_chun_frame, text="心\n想\n事\n成", command=lambda: update_characters('心想事成'), font=fai_chun_font, width=2, height=5, bg='red').grid(row=1, column=4, padx=10, pady=10)
-    
+    # Create the buttons dynamically
+    for col, char in enumerate(fai_chun_buttons):
+        # Generate the button text by adding \n between each character
+        button_text = "\n".join(char)
+        tk.Button(
+            fai_chun_frame,
+            text=button_text,
+            command=lambda c=char: update_characters(c),  # Pass the characters as a default argument
+            font=fai_chun_font,
+            width=2,
+            height=5,
+            bg='red'
+        ).grid(row=1, column=col, padx=10, pady=10)
+
     def chatgpt(input_festival):
         from openai import AzureOpenAI
 
