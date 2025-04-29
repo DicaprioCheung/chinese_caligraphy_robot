@@ -227,6 +227,10 @@ def keyboard_input():
                 turn_off_keyboard_input = False
                 print(f"Keyboard input handling enabled.")
 
+            if keyboard.is_pressed('esc'):
+                end_program = True
+                break
+
             if turn_off_keyboard_input:
                 # If we are in emergency mode, skip keyboard input handling
                 time.sleep(0.02)
@@ -237,10 +241,6 @@ def keyboard_input():
                 update_mode("Manual Control")
             if keyboard.is_pressed('\b'):
                 is_emergency = False
-
-            if keyboard.is_pressed('esc'):
-                end_program = True
-                break
 
             # Handle "Delete" key to clear the trajectory
             if keyboard.is_pressed('delete'):
