@@ -15,7 +15,7 @@ import tkinter.font as tkFont
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import matplotlib.colors as mcolors
 import traceback
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, binary_dilation
 import svgpathtools
 
 import cv2
@@ -87,7 +87,7 @@ def hermite_curve(p0, v0, p1, v1, t):
     
 # Function to create a binary array from SVG stroke
 def create_binary_array(stroke, num=100):
-    binary_array = np.zeros((1024, 1024), dtype=np.uint8)
+    binary_array = np.ones((1024, 1024), dtype=np.uint8)
     
     path = svgpathtools.parse_path(stroke)
     for segment in path:
@@ -95,13 +95,13 @@ def create_binary_array(stroke, num=100):
             point = segment.point(t)
             x = (1024 - np.clip(point.real, 0, 1024)).astype(int)
             y = (np.clip(point.imag, -124, 900) + 124).astype(int)
-            binary_array[y, x] = 1
+            binary_array[y, x] = 0
 
     return binary_array
 
 # Function to find the largest fitting circle
 def largest_fitting_circle(binary_array, points, correction=False):
-    distance_transform = distance_transform_edt(binary_array == 0)
+    distance_transform = distance_transform_edt(binary_array == 1)
     largest_circles = []
     
     for point in points:
@@ -1221,14 +1221,14 @@ def create_ui():
         medians = data['medians']
 
         # Initialize a cumulative binary array
-        cumulative_binary_array = np.zeros((1024, 1024), dtype=np.uint8)
+        cumulative_binary_array = np.ones((1024, 1024), dtype=np.uint8)
         
         hues = np.linspace(0, 0.83, len(strokes))  # HSV hue values from red (0) to purple (0.83)
         colors = [mcolors.hsv_to_rgb([hue, 1, 1]) for hue in hues]  # Convert HSV to RGB
 
         for median, stroke, color in zip(medians, strokes, colors):
             binary_array = create_binary_array(stroke, 512)
-            cumulative_binary_array = np.logical_or(cumulative_binary_array, binary_array)
+            cumulative_binary_array = np.logical_and(cumulative_binary_array, binary_array)
 
             # Get the median points for the current stroke
             median = [(1024 - point[0], point[1] + 124) for point in median]
@@ -1264,7 +1264,9 @@ def create_ui():
 
 
         # Plot the cumulative binary array
-        ax_2d.imshow(cumulative_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
+        # dilated_binary_array = cumulative_binary_array
+        dilated_binary_array = np.logical_not(binary_dilation(np.logical_not(cumulative_binary_array), structure=np.ones((3, 3))))  # Dilate with a 3x3 kernel
+        ax_2d.imshow(dilated_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
         ax_2d.set_xlim(1024, 0)
         ax_2d.set_ylim(0, 1024)
         ax_2d.set_aspect('equal', adjustable='box')
