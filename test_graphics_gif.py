@@ -45,18 +45,23 @@ def largest_fitting_circle(binary_array, points):
     
     return largest_circles
 
-def create_frames(largest_circles, cumulative_binary_array, num_frames=30):
+def create_frames(largest_circles, cumulative_binary_array, num_frames=300):
     frames = []
     dilated_array = binary_dilation(cumulative_binary_array, structure=np.ones((3, 3)))  # Dilate once for use in frames
-    
-    for frame_idx in range(num_frames):
+    total_circles = len(largest_circles)
+    for frame_idx in range(total_circles * 5):
         plt.figure(figsize=(10, 10))
         
         # Plot the dilated binary array
         plt.imshow(np.logical_not(dilated_array), cmap='gray', extent=[0, 1024, 1024, 0], alpha=0.5)
 
-        for (point, max_radius) in largest_circles:
-            radius = (frame_idx / (num_frames - 1)) * max_radius  # Gradually increase radius
+        for i, (point, max_radius) in enumerate(largest_circles):
+            if frame_idx < i * 5:
+                radius = 1
+            elif frame_idx >= (i + 1) * 5:
+                radius = max_radius
+            else:
+                radius = ((frame_idx - i * 5 + 1) / 5) * max_radius  # Gradually increase radius
             if radius > 0:
                 circle = plt.Circle((point[0], point[1]), radius, color='red', fill=False)
                 plt.gca().add_artist(circle)
@@ -67,8 +72,9 @@ def create_frames(largest_circles, cumulative_binary_array, num_frames=30):
         plt.axis('off')
         
         # Save the current frame
-        plt.savefig('temp_frame.png', dpi=300)
-        frames.append(imageio.imread('temp_frame.png'))
+        filename = f'largest_circles_animation/frame_{frame_idx}.png'
+        plt.savefig(filename, dpi=300)
+        frames.append(imageio.imread(filename))
         plt.close()
     
     return frames
@@ -77,7 +83,8 @@ def save_gif(frames, filename='animation.gif'):
     imageio.mimsave(filename, frames, duration=0.1)
 
 # Example usage with character data
-character = '利'
+character = '大'
+# character = '利'
 data = load_character_data('graphics.txt', character)
 strokes = data['strokes']
 medians = data['medians']
