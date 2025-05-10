@@ -29,7 +29,12 @@ from datetime import datetime
 if not os.path.exists('image'):
     os.makedirs('image')
 
+if not os.path.exists('recordings'):
+    os.makedirs('recordings')
+
 take_picture = False  # Global flag to signal taking a picture
+is_recording = False  # Flag to indicate if recording is active
+video_writer = None  # OpenCV VideoWriter object
 
 clear_trajectory_flag = False  # Global flag to clear the trajectory list
 reboot_output_json_flag = False  # Global flag to signal rebooting the output JSON thread
@@ -212,13 +217,30 @@ def update_characters(new_characters):
     characters = new_characters
 
 def keyboard_input():
-    global x, y, z, paper_height, angle, claw, is_emergency, end_program, take_picture
+    global x, y, z, paper_height, angle, claw, is_emergency, end_program, take_picture, is_recording, video_writer
     
     turn_off_keyboard_input = True
     try:
         while True:
             if end_program:
                 break
+
+            if keyboard.is_pressed('f3') and not is_recording:
+                # Start recording
+                is_recording = True
+                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                video_filename = f"recordings/recording_{timestamp}.avi"
+                fourcc = cv2.VideoWriter_fourcc(*'XVID')  # Codec for AVI files
+                video_writer = cv2.VideoWriter(video_filename, fourcc, 20.0, (640, 480))  # 20 FPS, 640x480 resolution
+                print(f"Started recording: {video_filename}")
+
+            if keyboard.is_pressed('f4') and is_recording:
+                # Stop recording
+                is_recording = False
+                if video_writer is not None:
+                    video_writer.release()
+                    video_writer = None
+                print("Stopped recording.")
 
             if keyboard.is_pressed('f5') and not turn_off_keyboard_input:
                 turn_off_keyboard_input = True
@@ -894,9 +916,10 @@ def main_control_thread():
                     if z > 100:
                         z -= 1
                     elif z > 50:
-                        z -= 0.3
-                    else:
+                        x += 0.05
                         z -= 0.1
+                    else:
+                        z -= 0.05
                         
                     if image_class == 'maobi_on_paper':
                         calibration_stage = 2
@@ -932,7 +955,7 @@ def main_control_thread():
 
 camera_feed_on = True
 def update_camera_feed():
-    global end_program, image_class, img_tk, take_picture, reboot_camera_feed_flag, camera_feed_on
+    global end_program, image_class, img_tk, take_picture, reboot_camera_feed_flag, camera_feed_on, is_recording, video_writer
     
     camera_index = 0
     # Start capturing from the USB camera
@@ -994,10 +1017,15 @@ def update_camera_feed():
         # Predict the class
         predictions = model.predict(img, verbose = 0) # verbose = 0 to suppress the output
         class_index = np.argmax(predictions[0])
-        image_class = image_classes[class_index]
+        if z <= 67.3: image_class = "maobi_on_paper"
+        else: image_class = image_classes[class_index]
 
         # Display the label on the frame
         # cv2.putText(frame, f'Class: {image_class}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+
+        # Record the video if recording is active
+        if is_recording and video_writer is not None:
+            video_writer.write(frame)
 
         # Convert the frame to a format suitable for tkinter
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -1009,6 +1037,9 @@ def update_camera_feed():
     
     # Release the camera and close the window
     cap.release()
+    if video_writer is not None:
+        video_writer.release()  # Release the video writer when the thread ends
+    
     print("Camera feed thread terminated.")
 
 def create_ui():
