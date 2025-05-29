@@ -91,6 +91,8 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
 
             # Plot the cumulative binary array with dilation
             dilated_binary_array = binary_dilation(binary_array, structure=np.ones((3, 3)))  # Dilate with a 3x3 kernel
+            # reverse white and black
+            dilated_binary_array = np.logical_not(dilated_binary_array) 
             plt.imshow(dilated_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
 
             # plt.imshow(binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
@@ -103,7 +105,8 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
             else:
                 title = f'graphic.txt data - Stroke {i + 1}'
             plt.title(title)
-            
+            # plt.axis('off')
+
             # Save the image with the title as the filename
             filename = f"plots/{title.replace(' ', '_').replace(':', '').replace('-', '_')}.png"
             plt.savefig(filename, dpi=300)  # Save the figure with high resolution
@@ -121,17 +124,19 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
 
     # Plot the cumulative binary array with dilation
     dilated_binary_array = binary_dilation(cumulative_binary_array, structure=np.ones((3, 3)))  # Dilate with a 3x3 kernel
+    # reverse white and black
+    dilated_binary_array = np.logical_not(dilated_binary_array) 
     plt.imshow(dilated_binary_array, cmap='gray', extent=[0, 1024, 1024, 0])
 
     plt.xlim(1024, 0) # Invert x-axis for proper orientation
     plt.ylim(0, 1024)  
     plt.gca().set_aspect('equal', adjustable='box')
     if show_largest_circle:    
-        title = 'Largest Fitting Circles'
+        title = 'Largest Fitting Circles - Combined'
     else:
         title = 'graphic.txt data'
-    # plt.title(title)
-    plt.axis('off')
+    plt.title(title)
+    # plt.axis('off')
 
     # Save the cumulative plot with the title as the filename
     filename = f"plots/{title.replace(' ', '_').replace(':', '').replace('-', '_')}.png"
@@ -144,12 +149,14 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
 # main('利', plot_strokes=True, show_largest_circle=False)
 # main('利', plot_strokes=True, show_largest_circle=True, color = (1.0, 0.2, 0.8))
 
+main('映', plot_strokes=False, show_largest_circle=False, color = (1.0, 0.0, 0.0))
+
 # characters = "大吉大利"
 # characters = "春回大地"
 # characters = "心心相印"
-characters = "佳人映月"
-for character in characters:
-    main(character, plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
+# characters = "佳人映月"
+# for character in characters:
+#     main(character, plot_strokes=False, show_largest_circle=True, color = (1.0, 0.2, 0.8))
 
 # main('大', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
 # main('好', plot_strokes=True, show_largest_circle=True)  # Example character to test the function with plotting enabled
