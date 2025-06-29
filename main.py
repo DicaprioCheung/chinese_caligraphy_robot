@@ -120,8 +120,8 @@ def largest_fitting_circle(binary_array, points, correction=False):
             direction = np.array(largest_circles[i][0:2]) - np.array(largest_circles[i-1][0:2])
             direction = direction / np.linalg.norm(direction)
             if largest_circles[i][2] > 20:
-                largest_circles[i][0] += direction[0] * (largest_circles[i][2] - 20 + 30)
-                largest_circles[i][1] += direction[1] * (largest_circles[i][2] - 20 + 30)
+                largest_circles[i][0] += direction[0] * (largest_circles[i][2] - 20 + 50)
+                largest_circles[i][1] += direction[1] * (largest_circles[i][2] - 20 + 50)
             else:
                 largest_circles[i][0] += direction[0] * 10
                 largest_circles[i][1] += direction[1] * 10
@@ -1265,7 +1265,7 @@ def create_ui():
             median = [(1024 - point[0], point[1] + 124) for point in median]
 
             # Find the largest fitting circles for the median points
-            largest_circles = largest_fitting_circle(binary_array, median)
+            largest_circles = largest_fitting_circle(binary_array, median, correction=True)
 
             # Draw circles for the largest fitting circles
             for (x, y, radius) in largest_circles:
@@ -1350,9 +1350,9 @@ def create_ui():
     fai_chun_font = tkFont.Font(family="KaiTi", size=48)  # Adjust size as needed
 
     # Fai Chun Buttons
-    fai_chun_buttons = ["大吉大利", "心想事成", "恭喜發財", "出入平安", "萬事如意"]
+    # fai_chun_buttons = ["大吉大利", "心想事成", "恭喜發財", "出入平安", "萬事如意"]
     # fai_chun_buttons = ["大吉大利", "春回大地", "心心相印", "佳人映月", "心想事成"]
-    # fai_chun_buttons = ["大吉大利", "出入平安", "恭喜發財", "佳人映月", "心想事成"]
+    fai_chun_buttons = ["大吉大利", "出入平安", "恭喜發財", "佳人映月", "心想事成"]
 
     # Create the buttons dynamically
     for col, char in enumerate(fai_chun_buttons):

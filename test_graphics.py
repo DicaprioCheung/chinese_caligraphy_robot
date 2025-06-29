@@ -28,24 +28,31 @@ def create_binary_array(stroke):
 
     return binary_array
 
-# Find the largest circle that fits inside the binary array at given points
-def largest_fitting_circle(binary_array, points):
-    # Compute the distance transform of the binary array
-    distance_transform = distance_transform_edt(binary_array == 0)  # Distance to the nearest edge
-
+# Function to find the largest fitting circle
+def largest_fitting_circle(binary_array, points, correction=False):
+    distance_transform = distance_transform_edt(binary_array == 0)
     largest_circles = []
     
     for point in points:
-        # Get the distance at the specified point
-        y, x = point[1], point[0]  # Note the order of coordinates
+        y, x = point[1], point[0]
         if 0 <= y < distance_transform.shape[0] and 0 <= x < distance_transform.shape[1]:
-            radius = distance_transform[y, x]  # Maximum radius that fits
-            largest_circles.append((point, radius))  # Store the point and radius as an integer
+            radius = distance_transform[y, x]
+            largest_circles.append([point[0], point[1], radius])
     
+    if correction:
+        for i in range(len(largest_circles)-1, 0, -1):
+            direction = np.array(largest_circles[i][0:2]) - np.array(largest_circles[i-1][0:2])
+            direction = direction / np.linalg.norm(direction)
+            if largest_circles[i][2] > 20:
+                largest_circles[i][0] += direction[0] * (largest_circles[i][2] - 20 + 30)
+                largest_circles[i][1] += direction[1] * (largest_circles[i][2] - 20 + 30)
+            else:
+                largest_circles[i][0] += direction[0] * 10
+                largest_circles[i][1] += direction[1] * 10
     return largest_circles
 
 # Main function
-def main(character, plot_strokes=False, show_largest_circle = True, color = "red"):
+def main(character, plot_strokes=False, show_largest_circle=True, correction=False, color = "red"):
     data = load_character_data('graphics.txt', character)
     if not data:
         print("Character not found.")
@@ -73,7 +80,7 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
         # print(median_points)
         
         # Find the largest fitting circles for the median points
-        largest_circles = largest_fitting_circle(binary_array, median_points)
+        largest_circles = largest_fitting_circle(binary_array, median_points, correction)
         print(largest_circles)
 
         # Store the largest circles for cumulative plotting if needed
@@ -81,12 +88,12 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
         
         if plot_strokes:
             # Draw circles for the largest fitting circles
-            for (point, radius) in largest_circles:
+            for (x, y, radius) in largest_circles:
                 if radius > 0:  # Ensure radius is valid to avoid divide by zero
                     if show_largest_circle:
-                        circle = plt.Circle((point[0], point[1]), radius, color=color, fill=False)
+                        circle = plt.Circle((x, y), radius, color=color, fill=False)
                     else:
-                        circle = plt.Circle((point[0], point[1]), 5, color=color, fill=True)
+                        circle = plt.Circle((x, y), 5, color=color, fill=True)
                     plt.gca().add_artist(circle)
 
             # Plot the cumulative binary array with dilation
@@ -114,12 +121,12 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
             plt.show()
 
     for largest_circles in cumulative_circles:
-        for (point, radius) in largest_circles:
+        for (x, y, radius) in largest_circles:
             if radius > 0:  # Ensure radius is valid to avoid divide by zero
                 if show_largest_circle:
-                    circle = plt.Circle((point[0], point[1]), radius, color=color, fill=False)
+                    circle = plt.Circle((x, y), radius, color=color, fill=False)
                 else:
-                    circle = plt.Circle((point[0], point[1]), 5, color=color, fill=True)
+                    circle = plt.Circle((x, y), 5, color=color, fill=True)
                 plt.gca().add_artist(circle)
 
     # Plot the cumulative binary array with dilation
@@ -149,7 +156,7 @@ def main(character, plot_strokes=False, show_largest_circle = True, color = "red
 # main('利', plot_strokes=True, show_largest_circle=False)
 # main('利', plot_strokes=True, show_largest_circle=True, color = (1.0, 0.2, 0.8))
 
-main('映', plot_strokes=False, show_largest_circle=False, color = (1.0, 0.0, 0.0))
+main('映', plot_strokes=False, show_largest_circle=True, correction=True, color = (1.0, 0.0, 0.0))
 
 # characters = "大吉大利"
 # characters = "春回大地"
