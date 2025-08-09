@@ -1265,12 +1265,15 @@ def create_ui():
             median = [(1024 - point[0], point[1] + 124) for point in median]
 
             # Find the largest fitting circles for the median points
-            largest_circles = largest_fitting_circle(binary_array, median, correction=True)
+            largest_circles = largest_fitting_circle(binary_array, median)
+            # largest_circles = largest_fitting_circle(binary_array, median, correction=True)
 
             # Draw circles for the largest fitting circles
             for (x, y, radius) in largest_circles:
                 if radius > 0:
-                    circle = plt.Circle((x, y), radius, color='red', fill=False)
+                    circle = plt.Circle((x, y), 8, color=color, fill=True)
+                    # circle = plt.Circle((x, y), 8, color='red', fill=True)
+                    # circle = plt.Circle((x, y), radius, color='red', fill=False)
                     ax_2d.add_artist(circle)
 
             for i in range(1, len(median)):
